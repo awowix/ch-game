@@ -6,6 +6,9 @@ var source: CharacterBody3D
 var lifetime := 1.35
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(source) or not source.active:
+		queue_free()
+		return
 	var destination := global_position + direction * SPEED * delta
 	var query := PhysicsRayQueryParameters3D.create(global_position, destination, 5)
 	query.hit_from_inside = true

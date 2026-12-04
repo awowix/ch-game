@@ -1,11 +1,17 @@
 extends Node3D
 
-enum Lesson { MOVEMENT, MELEE, SNOW, GUARDS, RELIC, COMPLETE }
+enum Goal { TUTORIAL, GUARDS, RELIC, COMPLETE }
 
+const Progress := preload("res://scripts/locations/camp_progress.gd")
 const Guard := preload("res://scenes/characters/guard.tscn")
 const Dummy := preload("res://scenes/characters/training_dummy.tscn")
-const MOVES := [&"walk", &"sprint", &"jump", &"dodge"]
-const MOVE_LABELS := ["WASD · ходьба", "Shift · бег", "Пробел · прыжок", "Ctrl · уклонение"]
+const MOVE_ACTIONS := [&"walk", &"sprint", &"jump", &"dodge"]
+const MOVE_PROMPTS := [
+	"WASD · Пройдись по двору",
+	"Shift + WASD · Пробегись по двору",
+	"Пробел · Прыгни",
+	"Ctrl · Выполни уклонение",
+]
 
 @onready var player := $Player
 @onready var hud := $HUD
@@ -15,102 +21,145 @@ const MOVE_LABELS := ["WASD · ходьба", "Shift · бег", "Пробел �
 @onready var relic: Node3D = $Relic
 @onready var melee_spot: Marker3D = $MeleeSpot
 @onready var snow_spot: Marker3D = $SnowSpot
+@onready var checkpoint: Marker3D = $Checkpoint
+@onready var guard_spawns: Node3D = $GuardSpawns
+@onready var ground := $Village/Ground
 
-var lesson := Lesson.MOVEMENT
-var moves_done: Array[StringName] = []
+var village_spawn: Vector3
+
+var progress := Progress.new()
+var goal := Goal.TUTORIAL
+var distance_in_lesson := 0.0
 var dummy: CharacterBody3D
+var guards: Array[CharacterBody3D] = []
 var guards_left := 0
-var ended := false
+var dead := false
 
 func _ready() -> void:
+	village_spawn = ground.surface_point(player.global_position, 0.06)
+	player.global_position = village_spawn
+	checkpoint.global_position = ground.surface_point(checkpoint.global_position, 0.06)
+	progress.load_progress()
 	player.health.changed.connect(hud.set_health)
 	player.health.depleted.connect(_on_death)
 	player.performed.connect(_on_performed)
 	player.landed_hit.connect(_on_landed_hit)
-	hud.restart_requested.connect(_restart)
+	hud.respawn_requested.connect(_on_respawn_requested)
+	hud.guide_toggled.connect(_on_guide_toggled)
 	hud.set_health(player.health.current, player.health.maximum)
-	_show_movement()
+	if progress.step == Progress.Step.COMPLETE:
+		player.global_position = checkpoint.global_position
+		_open_gate()
+	else:
+		_show_lesson()
+	if not progress.guide_seen:
+		hud.open_guide(true)
 
 func _physics_process(_delta: float) -> void:
-	if lesson == Lesson.RELIC and not ended and player.global_position.distance_to(relic.global_position) <= 1.65:
-		lesson = Lesson.COMPLETE
-		ended = true
+	if goal == Goal.RELIC and not dead and player.global_position.distance_to(relic.global_position) <= 1.65:
+		goal = Goal.COMPLETE
 		player.set_finished()
 		marker.hide()
 		relic.hide()
-		hud.show_result("Осколок короны найден", "Первый осколок вернулся к наследнику. Снежный Порог свободен.")
+		hud.show_result("Осколок короны найден", "Первый осколок вернулся к наследнику.", "Сыграть снова")
 
 func _on_performed(action: StringName) -> void:
-	if lesson != Lesson.MOVEMENT or not MOVES.has(action) or moves_done.has(action):
+	if goal != Goal.TUTORIAL or progress.step >= MOVE_ACTIONS.size() or MOVE_ACTIONS[progress.step] != action:
 		return
-	moves_done.append(action)
-	if moves_done.size() == MOVES.size():
-		lesson = Lesson.MELEE
-		dummy = _spawn_dummy(melee_spot, &"melee", 28)
-		_set_objective("Тренировочный двор", "Подойди к манекену и ударь ЛКМ.", melee_spot.position)
-	else:
-		_show_movement()
+	if progress.step <= Progress.Step.SPRINT:
+		var displacement: Vector3 = player.get_position_delta()
+		distance_in_lesson += Vector2(displacement.x, displacement.z).length()
+		var required_distance := 1.6 if progress.step == Progress.Step.WALK else 2.5
+		if distance_in_lesson < required_distance:
+			return
+	_advance_lesson()
 
 func _on_landed_hit(kind: StringName, target: Node3D) -> void:
-	if ended or target != dummy:
+	if dead or goal != Goal.TUTORIAL or target != dummy:
 		return
-	if lesson == Lesson.MELEE and kind == &"melee":
-		lesson = Lesson.SNOW
-		dummy = _spawn_dummy(snow_spot, &"snow", 22)
-		_set_objective("Первый снег", "Поверни камеру к голубому знаку и попади по манекену снежным зарядом · ПКМ.", snow_spot.position)
-	elif lesson == Lesson.SNOW and kind == &"snow":
-		lesson = Lesson.GUARDS
+	if (progress.step == Progress.Step.MELEE and kind == &"melee") or (progress.step == Progress.Step.SNOW and kind == &"snow"):
+		_advance_lesson()
+
+func _advance_lesson() -> void:
+	distance_in_lesson = 0.0
+	progress.advance()
+	if progress.step == Progress.Step.COMPLETE:
 		dummy = null
-		gate.queue_free()
-		_spawn_guards()
-		_show_guards()
+		_open_gate()
+	else:
+		_show_lesson()
+
+func _show_lesson() -> void:
+	if progress.step < MOVE_PROMPTS.size():
+		_set_objective(MOVE_PROMPTS[progress.step], $Courtyard.position)
+	elif progress.step == Progress.Step.MELEE:
+		dummy = _spawn_dummy(melee_spot, &"melee", 28)
+		_set_objective("ЛКМ · Ударь манекен мечом", melee_spot.position)
+	elif progress.step == Progress.Step.SNOW:
+		dummy = _spawn_dummy(snow_spot, &"snow", 22)
+		_set_objective("ПКМ · Попади по манекену снежным зарядом", snow_spot.position)
 
 func _spawn_dummy(spot: Marker3D, kind: StringName, hit_points: int) -> CharacterBody3D:
 	var opponent := Dummy.instantiate() as CharacterBody3D
-	opponent.position = spot.position
+	opponent.position = actors.to_local(ground.surface_point(spot.global_position))
 	opponent.required_hit = kind
 	opponent.get_node("Health").maximum = hit_points
 	actors.add_child(opponent)
 	return opponent
 
-func _spawn_guards() -> void:
-	for spot in $GuardSpawns.get_children():
+func _open_gate() -> void:
+	goal = Goal.GUARDS
+	gate.queue_free()
+	checkpoint.show()
+	for spot: Marker3D in guard_spawns.get_children():
 		var guard := Guard.instantiate() as CharacterBody3D
-		guard.position = spot.position
+		guard.position = actors.to_local(ground.surface_point(spot.global_position, 0.04))
 		guard.target = player
 		guard.defeated.connect(_on_guard_defeated)
 		actors.add_child(guard)
+		guards.append(guard)
 		guards_left += 1
+	_show_guards()
 
 func _on_guard_defeated() -> void:
 	guards_left -= 1
-	if ended:
-		return
 	if guards_left > 0:
 		_show_guards()
 	else:
-		lesson = Lesson.RELIC
-		_set_objective("Наследие Короля крыс", "Забери осколок короны у каменного алтаря.", relic.position)
-
-func _show_movement() -> void:
-	var checklist := PackedStringArray()
-	for index in MOVES.size():
-		checklist.append(("%s " % ("✓" if moves_done.has(MOVES[index]) else "○")) + MOVE_LABELS[index])
-	_set_objective("Возвращение в Снежный Порог", "Разомнись у фонарей, прежде чем выйти за ворота.\n" + "    ".join(checklist.slice(0, 2)) + "\n" + "    ".join(checklist.slice(2)), $Courtyard.position)
+		goal = Goal.RELIC
+		_set_objective("Забери осколок короны у алтаря", relic.position)
 
 func _show_guards() -> void:
-	_set_objective("Стражи ворот  %d / 2" % (2 - guards_left), "Пройди через ворота. Уклоняйся, когда под стражем загорается кольцо.", $Arena.position)
+	var total := guard_spawns.get_child_count()
+	_set_objective("Победи стражей у алтаря · %d / %d" % [total - guards_left, total], $Arena.position)
 
-func _set_objective(title: String, message: String, point: Vector3) -> void:
-	hud.set_objective(title, message)
-	marker.position = point + Vector3.UP * 2.6
+func _set_objective(message: String, point: Vector3) -> void:
+	hud.set_objective(message)
+	marker.global_position = ground.surface_point(to_global(point), 2.6)
 
 func _on_death() -> void:
-	ended = true
-	hud.show_result("Наследник пал", "Вернись в поселение и попробуй снова.")
+	dead = true
+	var destination := "Respawn у ворот · Checkpoint" if goal != Goal.TUTORIAL else "Respawn во дворе. Выполненные уроки сохранены."
+	hud.show_result("Наследник пал", destination, "Respawn")
 
-func _restart() -> void:
-	if ended:
+func _on_respawn_requested() -> void:
+	if goal == Goal.COMPLETE:
 		get_tree().reload_current_scene()
+	elif dead:
+		for guard in guards:
+			if is_instance_valid(guard):
+				guard.reset_to_home()
+		dead = false
+		distance_in_lesson = 0.0
+		hud.hide_result()
+		player.respawn_at(village_spawn if goal == Goal.TUTORIAL else checkpoint.global_position)
 
+func _on_guide_toggled(open: bool) -> void:
+	player.set_controls_captured(not open and not dead and goal != Goal.COMPLETE)
+	get_tree().paused = open
+	if not open:
+		progress.acknowledge_guide()
 
+func _exit_tree() -> void:
+	if is_instance_valid(hud) and hud.is_guide_open():
+		get_tree().paused = false

@@ -2,196 +2,404 @@
 
 [ext_resource type="Script" path="res://scripts/ui/camp_hud.gd" id="1"]
 
+[sub_resource type="StyleBoxFlat" id="Strip"]
+bg_color = Color(0.044, 0.092, 0.148, 0.82)
+content_margin_left = 13.0
+border_width_left = 1
+content_margin_top = 7.0
+border_width_top = 1
+content_margin_right = 13.0
+border_width_right = 1
+content_margin_bottom = 7.0
+border_width_bottom = 1
+border_color = Color(0.47, 0.65, 0.77, 0.4)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="Modal"]
+bg_color = Color(0.055, 0.11, 0.18, 0.96)
+content_margin_left = 30.0
+border_width_left = 1
+content_margin_top = 25.0
+border_width_top = 1
+content_margin_right = 30.0
+border_width_right = 1
+content_margin_bottom = 25.0
+border_width_bottom = 1
+border_color = Color(0.65, 0.56, 0.37, 0.88)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.18, 0.27, 0.37, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="Health"]
+bg_color = Color(0.86, 0.39, 0.36, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="Button"]
+bg_color = Color(0.11, 0.2, 0.3, 1)
+content_margin_left = 11.0
+border_width_left = 1
+content_margin_top = 5.0
+border_width_top = 1
+content_margin_right = 11.0
+border_width_right = 1
+content_margin_bottom = 5.0
+border_width_bottom = 1
+border_color = Color(0.58, 0.65, 0.73, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(0.19, 0.3, 0.42, 1)
+content_margin_left = 11.0
+border_width_left = 1
+content_margin_top = 5.0
+border_width_top = 1
+content_margin_right = 11.0
+border_width_right = 1
+content_margin_bottom = 5.0
+border_width_bottom = 1
+border_color = Color(0.93, 0.78, 0.53, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+draw_center = false
+border_color = Color(0.93, 0.78, 0.53, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_bottom = 2
+border_width_top = 2
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
 [sub_resource type="Theme" id="Theme"]
 default_font_size = 18
 Label/colors/font_color = Color(0.92, 0.96, 1, 1)
-Label/colors/font_shadow_color = Color(0.06, 0.1, 0.17, 0.85)
-Label/constants/shadow_offset_y = 1
-
-[sub_resource type="StyleBoxFlat" id="Card"]
-content_margin_left = 20.0
-content_margin_top = 13.0
-content_margin_right = 20.0
-content_margin_bottom = 13.0
-bg_color = Color(0.048, 0.083, 0.135, 0.92)
-border_width_left = 2
-border_color = Color(0.42, 0.76, 0.9, 0.88)
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-
-[sub_resource type="StyleBoxFlat" id="BarBg"]
-bg_color = Color(0.12, 0.2, 0.28, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
-
-[sub_resource type="StyleBoxFlat" id="BarFill"]
-bg_color = Color(0.86, 0.39, 0.34, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
+Button/colors/font_color = Color(0.92, 0.96, 1, 1)
+Button/styles/normal = SubResource("Button")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Hover")
+Button/styles/focus = SubResource("Focus")
 
 [node name="HUD" type="CanvasLayer"]
+process_mode = 3
 script = ExtResource("1")
 
 [node name="Screen" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme = SubResource("Theme")
 
-[node name="Health" type="PanelContainer" parent="Screen"]
+[node name="Vitals" type="PanelContainer" parent="Screen"]
 anchor_left = 0
 anchor_top = 0
 anchor_right = 0
 anchor_bottom = 0
-offset_left = 24.0
-offset_top = 22.0
-offset_right = 294.0
-offset_bottom = 102.0
+offset_left = 22.0
+offset_top = 20.0
+offset_right = 214.0
+offset_bottom = 72.0
+theme_override_styles/panel = SubResource("Strip")
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Card")
 
-[node name="Content" type="VBoxContainer" parent="Screen/Health"]
+[node name="Content" type="VBoxContainer" parent="Screen/Vitals"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 5
-
-[node name="HealthReadout" type="Label" parent="Screen/Health/Content"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 15
-text = "ЗДОРОВЬЕ"
-unique_name_in_owner = true
-
-[node name="HealthBar" type="ProgressBar" parent="Screen/Health/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 11)
-mouse_filter = 2
-value = 100.0
-show_percentage = false
-theme_override_styles/background = SubResource("BarBg")
-theme_override_styles/fill = SubResource("BarFill")
-
-[node name="Journal" type="PanelContainer" parent="Screen"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 24.0
-offset_top = 111.0
-offset_right = 572.0
-offset_bottom = 232.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("Card")
-
-[node name="Content" type="VBoxContainer" parent="Screen/Journal"]
-layout_mode = 2
-mouse_filter = 2
 theme_override_constants/separation = 4
-
-[node name="Place" type="Label" parent="Screen/Journal/Content"]
-layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 13
-text = "RAT KING   /   СНЕЖНЫЙ ПОРОГ"
-theme_override_colors/font_color = Color(0.56, 0.81, 0.93, 1)
 
-[node name="Objective" type="Label" parent="Screen/Journal/Content"]
+[node name="HealthReadout" type="Label" parent="Screen/Vitals/Content"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "HP"
 mouse_filter = 2
-theme_override_font_sizes/font_size = 26
-text = ""
 unique_name_in_owner = true
 
-[node name="Task" type="Label" parent="Screen/Journal/Content"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 16
-text = ""
+[node name="HealthBar" type="ProgressBar" parent="Screen/Vitals/Content"]
 unique_name_in_owner = true
-autowrap_mode = 2
+layout_mode = 2
+custom_minimum_size = Vector2(0, 8)
+show_percentage = false
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Health")
+mouse_filter = 2
 
-[node name="Controls" type="PanelContainer" parent="Screen"]
+[node name="CurrentGoal" type="PanelContainer" parent="Screen"]
 anchor_left = 0.5
-anchor_top = 1
+anchor_top = 0
 anchor_right = 0.5
-anchor_bottom = 1
-offset_left = -486.0
-offset_top = -67.0
-offset_right = 486.0
-offset_bottom = -20.0
+anchor_bottom = 0
+offset_left = -236.0
+offset_top = 20.0
+offset_right = 236.0
+offset_bottom = 57.0
+theme_override_styles/panel = SubResource("Strip")
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Card")
 
-[node name="Hint" type="Label" parent="Screen/Controls"]
+[node name="Objective" type="Label" parent="Screen/CurrentGoal"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = ""
 mouse_filter = 2
-theme_override_font_sizes/font_size = 16
-text = "WASD  ходьба    Shift  бег    Пробел  прыжок    Ctrl  уклонение    ЛКМ  удар    ПКМ  снег    Esc  курсор"
+unique_name_in_owner = true
 horizontal_alignment = 1
 
-[node name="Aim" type="ColorRect" parent="Screen"]
+[node name="GuideButton" type="Button" parent="Screen"]
+unique_name_in_owner = true
+anchor_left = 1
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 0
+offset_left = -69.0
+offset_top = 20.0
+offset_right = -22.0
+offset_bottom = 67.0
+tooltip_text = "Справочник управления · F1"
+theme_override_font_sizes/font_size = 24
+text = "?"
+
+[node name="Guide" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.029, 0.061, 0.103, 0.73)
+
+[node name="Card" type="PanelContainer" parent="Screen/Guide"]
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -2.0
-offset_top = -2.0
-offset_right = 2.0
-offset_bottom = 2.0
+offset_left = -327.0
+offset_top = -234.0
+offset_right = 327.0
+offset_bottom = 232.0
+theme_override_styles/panel = SubResource("Modal")
 mouse_filter = 2
-color = Color(0.75, 0.94, 1, 0.85)
+
+[node name="Content" type="VBoxContainer" parent="Screen/Guide/Card"]
+layout_mode = 2
+theme_override_constants/separation = 13
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Screen/Guide/Card/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Справочник управления"
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Intro" type="Label" parent="Screen/Guide/Card/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Освой навыки наследника в Снежном Пороге."
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.65, 0.82, 0.94, 1)
+
+[node name="Controls" type="GridContainer" parent="Screen/Guide/Card/Content"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 7
+
+[node name="Key0" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "WASD · Мышь"
+mouse_filter = 2
+custom_minimum_size = Vector2(132, 0)
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Description0" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Передвижение и обзор от третьего лица"
+mouse_filter = 2
+
+[node name="Key1" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Shift + WASD"
+mouse_filter = 2
+custom_minimum_size = Vector2(132, 0)
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Description1" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Бег по направлению движения"
+mouse_filter = 2
+
+[node name="Key2" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Пробел"
+mouse_filter = 2
+custom_minimum_size = Vector2(132, 0)
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Description2" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Прыжок через препятствия"
+mouse_filter = 2
+
+[node name="Key3" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Ctrl"
+mouse_filter = 2
+custom_minimum_size = Vector2(132, 0)
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Description3" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Рывок, на время которого герой избегает урона"
+mouse_filter = 2
+
+[node name="Key4" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "ЛКМ"
+mouse_filter = 2
+custom_minimum_size = Vector2(132, 0)
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Description4" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Удар мечом по противникам перед героем"
+mouse_filter = 2
+
+[node name="Key5" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "ПКМ"
+mouse_filter = 2
+custom_minimum_size = Vector2(132, 0)
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Description5" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Снежный заряд наносит урон и замедляет цель"
+mouse_filter = 2
+
+[node name="Key6" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Cooldown"
+mouse_filter = 2
+custom_minimum_size = Vector2(132, 0)
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Description6" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "После удара или магии нужно немного подождать"
+mouse_filter = 2
+
+[node name="Key7" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Esc · F1"
+mouse_filter = 2
+custom_minimum_size = Vector2(132, 0)
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+
+[node name="Description7" type="Label" parent="Screen/Guide/Card/Content/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Освободить курсор · открыть или закрыть справочник"
+mouse_filter = 2
+
+[node name="CloseGuide" type="Button" parent="Screen/Guide/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(205, 44)
+text = "Вернуться в игру"
 
 [node name="Result" type="ColorRect" parent="Screen"]
 unique_name_in_owner = true
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.026, 0.053, 0.087, 0.79)
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.029, 0.061, 0.103, 0.74)
 
 [node name="Card" type="PanelContainer" parent="Screen/Result"]
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -315.0
-offset_top = -110.0
-offset_right = 315.0
+offset_left = -295.0
+offset_top = -104.0
+offset_right = 295.0
 offset_bottom = 110.0
+theme_override_styles/panel = SubResource("Modal")
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Card")
 
 [node name="Content" type="VBoxContainer" parent="Screen/Result/Card"]
 layout_mode = 2
+theme_override_constants/separation = 12
 mouse_filter = 2
-theme_override_constants/separation = 13
 
 [node name="ResultTitle" type="Label" parent="Screen/Result/Card/Content"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 35
+theme_override_font_sizes/font_size = 32
 text = ""
+mouse_filter = 2
 unique_name_in_owner = true
 horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
 
 [node name="ResultMessage" type="Label" parent="Screen/Result/Card/Content"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 19
 text = ""
+mouse_filter = 2
 unique_name_in_owner = true
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="Restart" type="Button" parent="Screen/Result/Card/Content"]
+[node name="Respawn" type="Button" parent="Screen/Result/Card/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-custom_minimum_size = Vector2(230, 46)
-text = "Начать заново  ·  R"
+custom_minimum_size = Vector2(185, 43)
+text = "Respawn"

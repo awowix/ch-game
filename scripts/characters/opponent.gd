@@ -136,6 +136,16 @@ func _die() -> void:
 	fall.tween_interval(0.45)
 	fall.tween_property(visual, "scale", Vector3.ZERO, 0.25)
 	fall.tween_callback(queue_free)
-
-
-
+func reset_to_home() -> void:
+	if state == State.DEAD:
+		return
+	global_position = home
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	timer = 0.0
+	frost_time = 0.0
+	hit_flash = 0.0
+	state = State.IDLE
+	visual.position.y = 0.0
+	visual.rotation.x = 0.0
+	strike_warning.hide()

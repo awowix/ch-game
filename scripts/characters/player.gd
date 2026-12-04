@@ -15,6 +15,7 @@ const LOOK_SENSITIVITY := 0.0028
 @onready var orbit: Node3D = $CameraYaw
 @onready var pitch: Node3D = $CameraYaw/Pitch
 @onready var spring_arm: SpringArm3D = $CameraYaw/Pitch/SpringArm
+@onready var camera: Camera3D = $CameraYaw/Pitch/SpringArm/Camera3D
 @onready var slash: MeshInstance3D = $Visual/Slash
 @onready var rig: Node3D = $Visual/Rat
 @onready var animation := rig.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -29,33 +30,37 @@ var gait := 0.0
 var was_airborne := false
 var swing_time := 0.0
 var capture_click_consumed := false
+var death_tween: Tween
 
 func _ready() -> void:
 	spring_arm.add_excluded_object(get_rid())
+	# The first-visit guide can pause before the spring arm has its first physics update.
+	camera.position.z = spring_arm.spring_length
 	health.depleted.connect(_on_depleted)
-	_set_capture(true)
+	set_controls_captured(true)
 
-func _set_capture(captured: bool) -> void:
+func set_controls_captured(captured: bool) -> void:
 	controls_captured = captured
+	capture_click_consumed = captured
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and active:
-		_set_capture(false)
+		set_controls_captured(false)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not active:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		_set_capture(false)
+		set_controls_captured(false)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and not controls_captured:
-		_set_capture(true)
-		capture_click_consumed = true
+		set_controls_captured(true)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and controls_captured:
-		orbit.rotate_y(-event.relative.x * LOOK_SENSITIVITY)
-		pitch.rotation.x = clampf(pitch.rotation.x - event.relative.y * LOOK_SENSITIVITY, -1.05, 0.45)
+		var look_scale: float = LOOK_SENSITIVITY * GameSettings.mouse_sensitivity
+		orbit.rotate_y(-event.screen_relative.x * look_scale)
+		pitch.rotation.x = clampf(pitch.rotation.x - event.screen_relative.y * look_scale, -1.05, 0.45)
 
 func _physics_process(delta: float) -> void:
 	if not active:
@@ -113,11 +118,30 @@ func receive_hit(amount: int, _slow: float = 0.0) -> bool:
 func set_finished() -> void:
 	active = false
 	velocity = Vector3.ZERO
-	_set_capture(false)
+	set_controls_captured(false)
 
 func _on_depleted() -> void:
 	set_finished()
-	create_tween().tween_property(visual, "rotation:z", -1.24, 0.3)
+	death_tween = create_tween()
+	death_tween.tween_property(visual, "rotation:z", -1.24, 0.3)
+
+func respawn_at(point: Vector3) -> void:
+	if death_tween != null:
+		death_tween.kill()
+	global_position = point
+	reset_physics_interpolation()
+	visual.rotation = Vector3.ZERO
+	orbit.rotation.y = 0.0
+	pitch.rotation.x = -0.22
+	dodge_time = 0.0
+	dodge_cooldown = 0.0
+	attack_cooldown = 0.0
+	swing_time = 0.0
+	slash.hide()
+	velocity = Vector3.ZERO
+	health.restore()
+	active = true
+	set_controls_captured(true)
 
 func _melee() -> void:
 	attack_cooldown = 0.42

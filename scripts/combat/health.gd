@@ -14,3 +14,6 @@ func damage(amount: int) -> bool:
 	if current == 0:
 		depleted.emit()
 	return true
+func restore() -> void:
+	current = maximum
+	changed.emit(current, maximum)
