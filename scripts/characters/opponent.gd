@@ -1,0 +1,141 @@
+extends CharacterBody3D
+
+enum State { IDLE, CHASE, WINDUP, RECOVER, RETURN, DEAD }
+
+signal defeated
+
+@export var training_target := false
+@export var detection_range := 10.0
+@export var leash_range := 16.0
+
+@onready var health := $Health
+@onready var visual: Node3D = $Visual
+@onready var status: Label3D = $Status
+@onready var strike_warning: MeshInstance3D = $StrikeWarning
+@onready var home := global_position
+@onready var left_leg := visual.get_node_or_null("Leg0") as Node3D
+@onready var right_leg := visual.get_node_or_null("Leg2") as Node3D
+@onready var left_arm := visual.get_node_or_null("Arm0") as Node3D
+@onready var right_arm := visual.get_node_or_null("Arm2") as Node3D
+
+var required_hit: StringName
+var target: CharacterBody3D
+var state := State.IDLE
+var timer := 0.0
+var frost_time := 0.0
+var hit_flash := 0.0
+var gait := 0.0
+
+func _ready() -> void:
+	add_to_group("opponents")
+	health.changed.connect(_show_health)
+	health.depleted.connect(_die)
+	_show_health(health.current, health.maximum)
+
+func _physics_process(delta: float) -> void:
+	if state == State.DEAD:
+		return
+	frost_time = maxf(frost_time - delta, 0.0)
+	_update_status_color(delta)
+	if training_target:
+		return
+	var to_target := Vector3.ZERO
+	if is_instance_valid(target):
+		to_target = target.global_position - global_position
+	var flat := Vector3(to_target.x, 0, to_target.z)
+	var distance := flat.length()
+	var can_see: bool = is_instance_valid(target) and target.active and _clear_path(to_target)
+	var desired := Vector3.ZERO
+	match state:
+		State.IDLE:
+			if can_see and distance < detection_range:
+				state = State.CHASE
+		State.CHASE:
+			if not is_instance_valid(target) or not target.active or home.distance_to(global_position) > leash_range or distance > leash_range:
+				state = State.RETURN
+			elif can_see and distance < 1.65 and absf(to_target.y) < 1.15:
+				state = State.WINDUP
+				timer = 0.58
+			else:
+				desired = flat.normalized() * (1.25 if frost_time > 0.0 else 3.25)
+		State.WINDUP:
+			timer -= delta
+			if timer <= 0.0:
+				if can_see and distance < 1.9 and absf(to_target.y) < 1.15:
+					target.receive_hit(18)
+				state = State.RECOVER
+				timer = 0.75
+		State.RECOVER:
+			timer -= delta
+			if timer <= 0.0:
+				state = State.CHASE
+		State.RETURN:
+			var to_home := home - global_position
+			to_home.y = 0.0
+			if to_home.length() < 0.35:
+				state = State.IDLE
+			else:
+				desired = to_home.normalized() * 2.85
+
+	var look_direction := desired if state == State.RETURN else flat
+	if state != State.IDLE and not look_direction.is_zero_approx():
+		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-look_direction.x, -look_direction.z), minf(delta * 12.0, 1.0))
+	velocity.x = desired.x
+	velocity.z = desired.z
+	if not is_on_floor():
+		velocity.y -= 20.0 * delta
+	move_and_slide()
+	gait += delta * 11.0
+	var step := sin(gait) if not desired.is_zero_approx() else 0.0
+	visual.position.y = absf(step) * 0.09
+	left_leg.rotation.x = step * 0.5
+	right_leg.rotation.x = -step * 0.5
+	left_arm.rotation.x = -step * 0.34 if state != State.WINDUP else -0.8
+	right_arm.rotation.x = step * 0.34
+	strike_warning.visible = state == State.WINDUP
+	visual.rotation.x = -0.22 if state == State.WINDUP else 0.0
+
+func receive_hit(amount: int, slow: float, kind: StringName = &"") -> bool:
+	if training_target and required_hit != kind:
+		return false
+	if state == State.DEAD:
+		return false
+	if not training_target and state == State.IDLE:
+		state = State.CHASE
+	hit_flash = 0.18
+	frost_time = maxf(frost_time, slow)
+	return health.damage(amount)
+
+func _clear_path(offset: Vector3) -> bool:
+	var eye := global_position + Vector3.UP * 0.8
+	var query := PhysicsRayQueryParameters3D.create(eye, eye + offset, 1)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func _show_health(current: int, maximum: int) -> void:
+	status.text = "%s   %d / %d" % ["Манекен" if training_target else "Страж", current, maximum]
+
+func _update_status_color(delta: float) -> void:
+	hit_flash = maxf(hit_flash - delta, 0.0)
+	if hit_flash > 0.0 or state == State.WINDUP:
+		status.modulate = Color("#ffc287")
+	elif frost_time > 0.0:
+		status.modulate = Color("#86edff")
+	else:
+		status.modulate = Color("#f0f5ff")
+
+func _die() -> void:
+	state = State.DEAD
+	remove_from_group("opponents")
+	set_deferred("collision_layer", 0)
+	set_deferred("collision_mask", 0)
+	status.hide()
+	strike_warning.hide()
+	defeated.emit()
+	var fall := create_tween()
+	fall.tween_property(visual, "rotation:z", -1.43, 0.26)
+	fall.tween_interval(0.45)
+	fall.tween_property(visual, "scale", Vector3.ZERO, 0.25)
+	fall.tween_callback(queue_free)
+
+
+

@@ -1,0 +1,971 @@
+[gd_scene format=3 uid="uid://b86wvi1e0he4h"]
+
+[ext_resource type="Script" uid="uid://ctnq5t7cye6gy" path="res://scripts/locations/camp.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bnfb6456aqdij" path="res://scenes/characters/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/camp_hud.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/locations/cottage.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/locations/fir.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/locations/lantern.tscn" id="6"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.25, 0.39, 0.6, 1)
+sky_horizon_color = Color(0.72, 0.82, 0.94, 1)
+ground_horizon_color = Color(0.72, 0.82, 0.94, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.65, 0.77, 0.93, 1)
+ambient_light_energy = 0.68
+fog_enabled = true
+fog_light_color = Color(0.71, 0.81, 0.92, 1)
+fog_density = 0.012
+
+[sub_resource type="BoxShape3D" id="Collider1"]
+size = Vector3(100, 1, 108)
+
+[sub_resource type="StandardMaterial3D" id="Snow"]
+albedo_color = Color(0.82, 0.92, 0.98, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Mesh1"]
+material = SubResource("Snow")
+size = Vector3(100, 1, 108)
+
+[sub_resource type="StandardMaterial3D" id="Trail"]
+albedo_color = Color(0.65, 0.78, 0.86, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Mesh2"]
+material = SubResource("Trail")
+size = Vector3(4.2, 0.032, 41)
+
+[sub_resource type="BoxMesh" id="Mesh3"]
+material = SubResource("Trail")
+size = Vector3(10, 0.034, 8.4)
+
+[sub_resource type="BoxMesh" id="Mesh4"]
+material = SubResource("Trail")
+size = Vector3(14, 0.036, 14.5)
+
+[sub_resource type="BoxShape3D" id="Collider5"]
+size = Vector3(28, 2.1, 0.88)
+
+[sub_resource type="StandardMaterial3D" id="Rock"]
+albedo_color = Color(0.34, 0.43, 0.53, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Mesh5"]
+material = SubResource("Rock")
+size = Vector3(28, 2.1, 0.88)
+
+[sub_resource type="BoxMesh" id="Mesh6"]
+material = SubResource("Snow")
+size = Vector3(28.13, 0.23, 1.04)
+
+[sub_resource type="BoxShape3D" id="Collider7"]
+size = Vector3(28, 2.1, 0.88)
+
+[sub_resource type="BoxMesh" id="Mesh7"]
+material = SubResource("Rock")
+size = Vector3(28, 2.1, 0.88)
+
+[sub_resource type="BoxMesh" id="Mesh8"]
+material = SubResource("Snow")
+size = Vector3(28.13, 0.23, 1.04)
+
+[sub_resource type="BoxShape3D" id="Collider9"]
+size = Vector3(0.86, 1.74, 46)
+
+[sub_resource type="BoxMesh" id="Mesh9"]
+material = SubResource("Rock")
+size = Vector3(0.86, 1.74, 46)
+
+[sub_resource type="BoxMesh" id="Mesh10"]
+material = SubResource("Snow")
+size = Vector3(0.99, 0.23, 46.16)
+
+[sub_resource type="BoxShape3D" id="Collider11"]
+size = Vector3(11.72, 2.1, 0.74)
+
+[sub_resource type="BoxMesh" id="Mesh11"]
+material = SubResource("Rock")
+size = Vector3(11.72, 2.1, 0.74)
+
+[sub_resource type="BoxMesh" id="Mesh12"]
+material = SubResource("Snow")
+size = Vector3(11.85, 0.23, 0.9)
+
+[sub_resource type="BoxShape3D" id="Collider13"]
+size = Vector3(0.48, 4, 0.68)
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.27, 0.16, 0.13, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Mesh13"]
+material = SubResource("Wood")
+size = Vector3(0.48, 4, 0.68)
+
+[sub_resource type="BoxShape3D" id="Collider14"]
+size = Vector3(0.86, 1.74, 46)
+
+[sub_resource type="BoxMesh" id="Mesh14"]
+material = SubResource("Rock")
+size = Vector3(0.86, 1.74, 46)
+
+[sub_resource type="BoxMesh" id="Mesh15"]
+material = SubResource("Snow")
+size = Vector3(0.99, 0.23, 46.16)
+
+[sub_resource type="BoxShape3D" id="Collider16"]
+size = Vector3(11.72, 2.1, 0.74)
+
+[sub_resource type="BoxMesh" id="Mesh16"]
+material = SubResource("Rock")
+size = Vector3(11.72, 2.1, 0.74)
+
+[sub_resource type="BoxMesh" id="Mesh17"]
+material = SubResource("Snow")
+size = Vector3(11.85, 0.23, 0.9)
+
+[sub_resource type="BoxShape3D" id="Collider18"]
+size = Vector3(0.48, 4, 0.68)
+
+[sub_resource type="BoxMesh" id="Mesh18"]
+material = SubResource("Wood")
+size = Vector3(0.48, 4, 0.68)
+
+[sub_resource type="BoxShape3D" id="Collider19"]
+size = Vector3(5.75, 0.49, 0.72)
+
+[sub_resource type="BoxMesh" id="Mesh19"]
+material = SubResource("Wood")
+size = Vector3(5.75, 0.49, 0.72)
+
+[sub_resource type="BoxMesh" id="Mesh20"]
+material = SubResource("Rock")
+size = Vector3(1, 0.63, 0.31)
+
+[sub_resource type="StandardMaterial3D" id="Blue"]
+shading_mode = 0
+albedo_color = Color(0.34, 0.82, 1, 1)
+
+[sub_resource type="BoxMesh" id="Mesh21"]
+material = SubResource("Blue")
+size = Vector3(0.24, 0.24, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="Ridge"]
+albedo_color = Color(0.47, 0.59, 0.72, 1)
+roughness = 0.88
+
+[sub_resource type="CylinderMesh" id="Mesh22"]
+material = SubResource("Ridge")
+top_radius = 0.2
+bottom_radius = 11.183
+height = 19.469
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh23"]
+material = SubResource("Snow")
+top_radius = 0.21
+bottom_radius = 5.47967
+height = 9.53981
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh24"]
+material = SubResource("Ridge")
+top_radius = 0.2
+bottom_radius = 14.162
+height = 26.286
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh25"]
+material = SubResource("Snow")
+top_radius = 0.21
+bottom_radius = 6.93938
+height = 12.88014
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh26"]
+material = SubResource("Ridge")
+top_radius = 0.2
+bottom_radius = 11.674
+height = 17.192
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh27"]
+material = SubResource("Snow")
+top_radius = 0.21
+bottom_radius = 5.72026
+height = 8.42408
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh28"]
+material = SubResource("Ridge")
+top_radius = 0.2
+bottom_radius = 14.716
+height = 16.104
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh29"]
+material = SubResource("Snow")
+top_radius = 0.21
+bottom_radius = 7.21084
+height = 7.89096
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh30"]
+material = SubResource("Ridge")
+top_radius = 0.2
+bottom_radius = 13.399
+height = 24.113
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh31"]
+material = SubResource("Snow")
+top_radius = 0.21
+bottom_radius = 6.56551
+height = 11.81537
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh32"]
+material = SubResource("Ridge")
+top_radius = 0.2
+bottom_radius = 14.828
+height = 16.237
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh33"]
+material = SubResource("Snow")
+top_radius = 0.21
+bottom_radius = 7.26572
+height = 7.95613
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh34"]
+material = SubResource("Ridge")
+top_radius = 0.2
+bottom_radius = 12.98
+height = 21.153
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh35"]
+material = SubResource("Snow")
+top_radius = 0.21
+bottom_radius = 6.3602
+height = 10.36497
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh36"]
+material = SubResource("Ridge")
+top_radius = 0.2
+bottom_radius = 14.056
+height = 26.105
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="Mesh37"]
+material = SubResource("Snow")
+top_radius = 0.21
+bottom_radius = 6.88744
+height = 12.79145
+radial_segments = 5
+
+[sub_resource type="BoxShape3D" id="Collider38"]
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh38"]
+material = SubResource("Wood")
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh39"]
+material = SubResource("Snow")
+size = Vector3(0.84, 0.12, 0.82)
+
+[sub_resource type="BoxShape3D" id="Collider40"]
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh40"]
+material = SubResource("Wood")
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh41"]
+material = SubResource("Snow")
+size = Vector3(0.84, 0.12, 0.82)
+
+[sub_resource type="BoxShape3D" id="Collider42"]
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh42"]
+material = SubResource("Wood")
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh43"]
+material = SubResource("Snow")
+size = Vector3(0.84, 0.12, 0.82)
+
+[sub_resource type="BoxShape3D" id="Collider44"]
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh44"]
+material = SubResource("Wood")
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh45"]
+material = SubResource("Snow")
+size = Vector3(0.84, 0.12, 0.82)
+
+[sub_resource type="BoxShape3D" id="Collider46"]
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh46"]
+material = SubResource("Wood")
+size = Vector3(0.81, 0.83, 0.79)
+
+[sub_resource type="BoxMesh" id="Mesh47"]
+material = SubResource("Snow")
+size = Vector3(0.84, 0.12, 0.82)
+
+[sub_resource type="BoxShape3D" id="Collider48"]
+size = Vector3(4.98, 2.96, 0.37)
+
+[sub_resource type="BoxMesh" id="Mesh48"]
+material = SubResource("Wood")
+size = Vector3(4.98, 2.96, 0.37)
+
+[sub_resource type="BoxMesh" id="Mesh49"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh50"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh51"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh52"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh53"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh54"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh55"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh56"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh57"]
+material = SubResource("Rock")
+size = Vector3(0.09, 2.94, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh58"]
+material = SubResource("Snow")
+size = Vector3(5.02, 0.13, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh59"]
+material = SubResource("Blue")
+size = Vector3(0.25, 0.25, 0.25)
+
+[sub_resource type="CylinderMesh" id="Mesh60"]
+material = SubResource("Rock")
+top_radius = 0.54
+bottom_radius = 0.72
+height = 0.92
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Mesh61"]
+material = SubResource("Snow")
+top_radius = 0.62
+bottom_radius = 0.61
+height = 0.18
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="Gold"]
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.31, 1)
+
+[sub_resource type="BoxMesh" id="Mesh62"]
+material = SubResource("Gold")
+size = Vector3(0.31, 0.52, 0.25)
+
+[sub_resource type="SphereMesh" id="Flake"]
+material = SubResource("Snow")
+radius = 0.039
+height = 0.078
+radial_segments = 5
+rings = 3
+
+[node name="Camp" type="Node3D" unique_id=2048171225]
+script = ExtResource("1")
+
+[node name="WinterSky" type="WorldEnvironment" parent="." unique_id=384804765]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1149192663]
+transform = Transform3D(0.7960838, 0.36141455, -0.48541746, 0, 0.8020958, 0.59719545, 0.6051864, -0.4754176, 0.63853544, -3.4478812, -2.3841858e-07, -1.5047522)
+light_color = Color(1, 0.88, 0.76, 1)
+light_energy = 1.12
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Village" type="Node3D" parent="." unique_id=1357469604]
+
+[node name="Ground" type="StaticBody3D" parent="Village" unique_id=771291581]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -12)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/Ground" unique_id=368208747]
+shape = SubResource("Collider1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/Ground" unique_id=10648321]
+mesh = SubResource("Mesh1")
+
+[node name="PackedSnow" type="MeshInstance3D" parent="Village" unique_id=297752149]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, -3.5)
+mesh = SubResource("Mesh2")
+
+[node name="TrainingCourtyard" type="MeshInstance3D" parent="Village" unique_id=1165494845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.017, 7)
+mesh = SubResource("Mesh3")
+
+[node name="ArenaGround" type="MeshInstance3D" parent="Village" unique_id=1231772501]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.018, -18)
+mesh = SubResource("Mesh4")
+
+[node name="NorthWall" type="StaticBody3D" parent="Village" unique_id=392791242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -27)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/NorthWall" unique_id=725870774]
+shape = SubResource("Collider5")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/NorthWall" unique_id=956607884]
+mesh = SubResource("Mesh5")
+
+[node name="NorthWallSnow" type="MeshInstance3D" parent="Village" unique_id=1985474491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, -27)
+mesh = SubResource("Mesh6")
+
+[node name="SouthWall" type="StaticBody3D" parent="Village" unique_id=481208292]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 19)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/SouthWall" unique_id=862263954]
+shape = SubResource("Collider7")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/SouthWall" unique_id=1889216203]
+mesh = SubResource("Mesh7")
+
+[node name="SouthWallSnow" type="MeshInstance3D" parent="Village" unique_id=256289432]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 19)
+mesh = SubResource("Mesh8")
+
+[node name="WestWall" type="StaticBody3D" parent="Village" unique_id=196096773]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.04, 0.87, -4)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/WestWall" unique_id=1725040446]
+shape = SubResource("Collider9")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/WestWall" unique_id=407165958]
+mesh = SubResource("Mesh9")
+
+[node name="WestWallSnow" type="MeshInstance3D" parent="Village" unique_id=1938441081]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.04, 1.74, -4)
+mesh = SubResource("Mesh10")
+
+[node name="WestGateWall" type="StaticBody3D" parent="Village" unique_id=1688229687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.34, 1.05, -10.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/WestGateWall" unique_id=219627550]
+shape = SubResource("Collider11")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/WestGateWall" unique_id=421737060]
+mesh = SubResource("Mesh11")
+
+[node name="WestGateWallSnow" type="MeshInstance3D" parent="Village" unique_id=1115841039]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.34, 2.1, -10.7)
+mesh = SubResource("Mesh12")
+
+[node name="WestGatePost" type="StaticBody3D" parent="Village" unique_id=1987639995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.53, 2, -10.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/WestGatePost" unique_id=2000709295]
+shape = SubResource("Collider13")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/WestGatePost" unique_id=822958260]
+mesh = SubResource("Mesh13")
+
+[node name="WestCottage0" parent="Village" unique_id=1875116074 instance=ExtResource("4")]
+transform = Transform3D(0.48887214, 0, 0.87235546, 0, 1, 0, -0.87235546, 0, 0.48887214, -7.2, 0, 12)
+
+[node name="WestCottage1" parent="Village" unique_id=794544339 instance=ExtResource("4")]
+transform = Transform3D(0.35301936, 0, 0.935616, 0, 1, 0, -0.935616, 0, 0.35301936, -9.4, 0, 4.9)
+
+[node name="WestCottage2" parent="Village" unique_id=1201818870 instance=ExtResource("4")]
+transform = Transform3D(0.20923865, 0, 0.9778646, 0, 1, 0, -0.9778646, 0, 0.20923865, -7.2, 0, -2.2)
+
+[node name="EastWall" type="StaticBody3D" parent="Village" unique_id=550951307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.04, 0.87, -4)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/EastWall" unique_id=529323047]
+shape = SubResource("Collider14")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/EastWall" unique_id=886298734]
+mesh = SubResource("Mesh14")
+
+[node name="EastWallSnow" type="MeshInstance3D" parent="Village" unique_id=2003903530]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.04, 1.74, -4)
+mesh = SubResource("Mesh15")
+
+[node name="EastGateWall" type="StaticBody3D" parent="Village" unique_id=791184908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.34, 1.05, -10.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/EastGateWall" unique_id=2050480330]
+shape = SubResource("Collider16")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/EastGateWall" unique_id=1240483148]
+mesh = SubResource("Mesh16")
+
+[node name="EastGateWallSnow" type="MeshInstance3D" parent="Village" unique_id=32096890]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.34, 2.1, -10.7)
+mesh = SubResource("Mesh17")
+
+[node name="EastGatePost" type="StaticBody3D" parent="Village" unique_id=921423874]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.53, 2, -10.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/EastGatePost" unique_id=773110544]
+shape = SubResource("Collider18")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/EastGatePost" unique_id=1691005277]
+mesh = SubResource("Mesh18")
+
+[node name="EastCottage0" parent="Village" unique_id=239122343 instance=ExtResource("4")]
+transform = Transform3D(0.48887214, 0, -0.87235546, 0, 1, 0, 0.87235546, 0, 0.48887214, 7.2, 0, 12)
+
+[node name="EastCottage1" parent="Village" unique_id=657868431 instance=ExtResource("4")]
+transform = Transform3D(0.35301936, 0, -0.935616, 0, 1, 0, 0.935616, 0, 0.35301936, 9.4, 0, 4.9)
+
+[node name="EastCottage2" parent="Village" unique_id=1700015967 instance=ExtResource("4")]
+transform = Transform3D(0.20923865, 0, -0.9778646, 0, 1, 0, 0.9778646, 0, 0.20923865, 7.2, 0, -2.2)
+
+[node name="GateBeam" type="StaticBody3D" parent="Village" unique_id=975040505]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.93, -10.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/GateBeam" unique_id=624564578]
+shape = SubResource("Collider19")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/GateBeam" unique_id=934983706]
+mesh = SubResource("Mesh19")
+
+[node name="GateCrest" type="MeshInstance3D" parent="Village" unique_id=457011782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.16, -10.46)
+mesh = SubResource("Mesh20")
+
+[node name="GateRune" type="MeshInstance3D" parent="Village" unique_id=504477799]
+transform = Transform3D(0.7071055, -0.7071081, 0, 0.7071081, 0.7071055, 0, 0, 0, 1, 0, 4.2, -10.27)
+mesh = SubResource("Mesh21")
+
+[node name="Fir0" parent="Village" unique_id=1456252962 instance=ExtResource("5")]
+transform = Transform3D(-0.18129195, 0, 0.87542516, 0, 0.894, 0, -0.87542516, 0, -0.18129195, -23.535, 0, -6.685)
+
+[node name="Fir1" parent="Village" unique_id=95448799 instance=ExtResource("5")]
+transform = Transform3D(-0.60390455, 0, 0.79077446, 0, 0.995, 0, -0.79077446, 0, -0.60390455, 24.473, 0, 8.897)
+
+[node name="Fir2" parent="Village" unique_id=493175926 instance=ExtResource("5")]
+transform = Transform3D(0.60590905, 0, 0.55103105, 0, 0.819, 0, -0.55103105, 0, 0.60590905, -19.683, 0, -29.461)
+
+[node name="Fir3" parent="Village" unique_id=530341728 instance=ExtResource("5")]
+transform = Transform3D(-0.6064798, 0, -0.70504063, 0, 0.93, 0, 0.70504063, 0, -0.6064798, 30.933, 0, 7.965)
+
+[node name="Fir4" parent="Village" unique_id=325654626 instance=ExtResource("5")]
+transform = Transform3D(0.05419013, 0, 0.84827083, 0, 0.85, 0, -0.84827083, 0, 0.05419013, -28.51, 0, 8.039)
+
+[node name="Fir5" parent="Village" unique_id=2016181863 instance=ExtResource("5")]
+transform = Transform3D(0.35137177, 0, -0.9607637, 0, 1.023, 0, 0.9607637, 0, 0.35137177, 21.962, 0, 9.493)
+
+[node name="Fir6" parent="Village" unique_id=1158464062 instance=ExtResource("5")]
+transform = Transform3D(0.9454704, 0, 1.1321267, 0, 1.475, 0, -1.1321267, 0, 0.9454704, -22.042, 0, -31.801)
+
+[node name="Fir7" parent="Village" unique_id=515591829 instance=ExtResource("5")]
+transform = Transform3D(-1.3394353, 0, -0.4804602, 0, 1.423, 0, 0.4804602, 0, -1.3394353, 27.099, 0, -34.902)
+
+[node name="Fir8" parent="Village" unique_id=1977965711 instance=ExtResource("5")]
+transform = Transform3D(1.1555315, 0, 0.6524386, 0, 1.327, 0, -0.6524386, 0, 1.1555315, -31.18, 0, 0.365)
+
+[node name="Fir9" parent="Village" unique_id=1266229794 instance=ExtResource("5")]
+transform = Transform3D(1.2852492, 0, -0.8115013, 0, 1.52, 0, 0.8115013, 0, 1.2852492, 23.08, 0, 10.902)
+
+[node name="Fir10" parent="Village" unique_id=306182429 instance=ExtResource("5")]
+transform = Transform3D(1.4988661, 0, -0.11139811, 0, 1.503, 0, 0.11139811, 0, 1.4988661, -29.6, 0, -20.231)
+
+[node name="Fir11" parent="Village" unique_id=1508631909 instance=ExtResource("5")]
+transform = Transform3D(0.92988354, 0, -0.75532806, 0, 1.198, 0, 0.75532806, 0, 0.92988354, 20.25, 0, -8.368)
+
+[node name="Fir12" parent="Village" unique_id=398055775 instance=ExtResource("5")]
+transform = Transform3D(-0.7822078, 0, 0.7903765, 0, 1.112, 0, -0.7903765, 0, -0.7822078, -22.665, 0, 15.822)
+
+[node name="Fir13" parent="Village" unique_id=1821019709 instance=ExtResource("5")]
+transform = Transform3D(0.1111416, 0, 0.8073863, 0, 0.815, 0, -0.8073863, 0, 0.1111416, 17.966, 0, -3.892)
+
+[node name="Fir14" parent="Village" unique_id=1223910436 instance=ExtResource("5")]
+transform = Transform3D(-0.77332246, 0, 1.0759171, 0, 1.325, 0, -1.0759171, 0, -0.77332246, -21.328, 0, -0.224)
+
+[node name="Fir15" parent="Village" unique_id=1085546437 instance=ExtResource("5")]
+transform = Transform3D(0.866691, 0, 1.1311373, 0, 1.425, 0, -1.1311373, 0, 0.866691, 21.003, 0, -9.907)
+
+[node name="Fir16" parent="Village" unique_id=35453221 instance=ExtResource("5")]
+transform = Transform3D(-0.55637574, 0, -1.2683339, 0, 1.385, 0, 1.2683339, 0, -0.55637574, -29.04, 0, -10.225)
+
+[node name="Fir17" parent="Village" unique_id=619549636 instance=ExtResource("5")]
+transform = Transform3D(0.3589099, 0, 1.4306673, 0, 1.475, 0, -1.4306673, 0, 0.3589099, 20.963, 0, -3.474)
+
+[node name="Fir18" parent="Village" unique_id=1127949862 instance=ExtResource("5")]
+transform = Transform3D(0.80697274, 0, -0.33566508, 0, 0.874, 0, 0.33566508, 0, 0.80697274, -25.653, 0, -16.733)
+
+[node name="Fir19" parent="Village" unique_id=165560531 instance=ExtResource("5")]
+transform = Transform3D(0.08828002, 0, 1.2448738, 0, 1.248, 0, -1.2448738, 0, 0.08828002, 22.678, 0, 11.126)
+
+[node name="Fir20" parent="Village" unique_id=1751691307 instance=ExtResource("5")]
+transform = Transform3D(-0.9050109, 0, -1.136734, 0, 1.453, 0, 1.136734, 0, -0.9050109, -28.33, 0, 4.799)
+
+[node name="Fir21" parent="Village" unique_id=654427050 instance=ExtResource("5")]
+transform = Transform3D(-0.14248838, 0, 1.5243549, 0, 1.531, 0, -1.5243549, 0, -0.14248838, 19.617, 0, 1.372)
+
+[node name="Fir22" parent="Village" unique_id=166753077 instance=ExtResource("5")]
+transform = Transform3D(-1.2246809, 0, -0.52126545, 0, 1.331, 0, 0.52126545, 0, -1.2246809, -21.451, 0, -12.814)
+
+[node name="Fir23" parent="Village" unique_id=862352083 instance=ExtResource("5")]
+transform = Transform3D(-0.90530497, 0, -0.47639462, 0, 1.023, 0, 0.47639462, 0, -0.90530497, 30.296, 0, -11.138)
+
+[node name="Fir24" parent="Village" unique_id=687688898 instance=ExtResource("5")]
+transform = Transform3D(1.2358028, 0, 0.05441044, 0, 1.237, 0, -0.05441044, 0, 1.2358028, -27.517, 0, -31.948)
+
+[node name="Fir25" parent="Village" unique_id=1327908405 instance=ExtResource("5")]
+transform = Transform3D(0.5659089, 0, -1.3588712, 0, 1.472, 0, 1.3588712, 0, 0.5659089, 19.679, 0, -16.961)
+
+[node name="Fir26" parent="Village" unique_id=1461706587 instance=ExtResource("5")]
+transform = Transform3D(0.27883512, 0, 0.80931264, 0, 0.856, 0, -0.80931264, 0, 0.27883512, -31.055, 0, 21.75)
+
+[node name="Fir27" parent="Village" unique_id=396437052 instance=ExtResource("5")]
+transform = Transform3D(0.7838788, 0, 0.7000964, 0, 1.051, 0, -0.7000964, 0, 0.7838788, 25.585, 0, -1.7)
+
+[node name="Fir28" parent="Village" unique_id=318340458 instance=ExtResource("5")]
+transform = Transform3D(-0.2794499, 0, -1.4818811, 0, 1.508, 0, 1.4818811, 0, -0.2794499, -27.531, 0, -15.349)
+
+[node name="Fir29" parent="Village" unique_id=1836023453 instance=ExtResource("5")]
+transform = Transform3D(-0.91883284, 0, 1.1474521, 0, 1.47, 0, -1.1474521, 0, -0.91883284, 26.099, 0, -19.526)
+
+[node name="Fir30" parent="Village" unique_id=900169057 instance=ExtResource("5")]
+transform = Transform3D(0.8114093, 0, 0.1251235, 0, 0.821, 0, -0.1251235, 0, 0.8114093, -21.249, 0, 17.819)
+
+[node name="Fir31" parent="Village" unique_id=1443325070 instance=ExtResource("5")]
+transform = Transform3D(-0.9296446, 0, 0.5134248, 0, 1.062, 0, -0.5134248, 0, -0.9296446, 27.973, 0, -9.321)
+
+[node name="Fir32" parent="Village" unique_id=1050609566 instance=ExtResource("5")]
+transform = Transform3D(1.1074057, 0, -0.13823496, 0, 1.116, 0, 0.13823496, 0, 1.1074057, -20.261, 0, -22.953)
+
+[node name="Fir33" parent="Village" unique_id=1877296843 instance=ExtResource("5")]
+transform = Transform3D(-0.8406681, 0, -0.2240025, 0, 0.87, 0, 0.2240025, 0, -0.8406681, 24.034, 0, 8.552)
+
+[node name="Fir34" parent="Village" unique_id=30463512 instance=ExtResource("5")]
+transform = Transform3D(-0.79636174, 0, -0.076210134, 0, 0.8, 0, 0.076210134, 0, -0.79636174, -28.271, 0, -31.722)
+
+[node name="Fir35" parent="Village" unique_id=1210041341 instance=ExtResource("5")]
+transform = Transform3D(-0.17741387, 0, -1.1868128, 0, 1.2, 0, 1.1868128, 0, -0.17741387, 27.591, 0, -7.147)
+
+[node name="Summit0" type="MeshInstance3D" parent="Village" unique_id=1289835345]
+transform = Transform3D(-0.28614733, 0, 0.9581856, 0, 1, 0, -0.9581856, 0, -0.28614733, -49, 5.25663, -44.402)
+mesh = SubResource("Mesh22")
+
+[node name="Snowcap0" type="MeshInstance3D" parent="Village" unique_id=870107775]
+transform = Transform3D(-0.28614733, 0, 0.9581856, 0, 1, 0, -0.9581856, 0, -0.28614733, -49, 10.221225, -44.402)
+mesh = SubResource("Mesh23")
+
+[node name="Summit1" type="MeshInstance3D" parent="Village" unique_id=227523228]
+transform = Transform3D(0.22875278, 0, 0.9734846, 0, 1, 0, -0.9734846, 0, 0.22875278, -35, 7.09722, -48.339)
+mesh = SubResource("Mesh24")
+
+[node name="Snowcap1" type="MeshInstance3D" parent="Village" unique_id=1773466819]
+transform = Transform3D(0.22875278, 0, 0.9734846, 0, 1, 0, -0.9734846, 0, 0.22875278, -35, 13.80015, -48.339)
+mesh = SubResource("Mesh25")
+
+[node name="Summit2" type="MeshInstance3D" parent="Village" unique_id=1866278014]
+transform = Transform3D(-0.9956234, 0, 0.09345598, 0, 1, 0, -0.09345598, 0, -0.9956234, -21, 4.64184, -50.194)
+mesh = SubResource("Mesh26")
+
+[node name="Snowcap2" type="MeshInstance3D" parent="Village" unique_id=1651545999]
+transform = Transform3D(-0.9956234, 0, 0.09345598, 0, 1, 0, -0.09345598, 0, -0.9956234, -21, 9.0258, -50.194)
+mesh = SubResource("Mesh27")
+
+[node name="Summit3" type="MeshInstance3D" parent="Village" unique_id=1163672480]
+transform = Transform3D(0.99820054, 0, 0.059964005, 0, 1, 0, -0.059964005, 0, 0.99820054, -7, 4.34808, -52.36)
+mesh = SubResource("Mesh28")
+
+[node name="Snowcap3" type="MeshInstance3D" parent="Village" unique_id=1561961651]
+transform = Transform3D(0.99820054, 0, 0.059964005, 0, 1, 0, -0.059964005, 0, 0.99820054, -7, 8.4546, -52.36)
+mesh = SubResource("Mesh29")
+
+[node name="Summit4" type="MeshInstance3D" parent="Village" unique_id=813195251]
+transform = Transform3D(-0.9452595, 0, -0.32631952, 0, 1, 0, 0.32631952, 0, -0.9452595, 7, 6.51051, -43.545)
+mesh = SubResource("Mesh30")
+
+[node name="Snowcap4" type="MeshInstance3D" parent="Village" unique_id=1982711395]
+transform = Transform3D(-0.9452595, 0, -0.32631952, 0, 1, 0, 0.32631952, 0, -0.9452595, 7, 12.659325, -43.545)
+mesh = SubResource("Mesh31")
+
+[node name="Summit5" type="MeshInstance3D" parent="Village" unique_id=626325374]
+transform = Transform3D(-0.99642414, 0, 0.08449188, 0, 1, 0, -0.08449188, 0, -0.99642414, 21, 4.38399, -49.74)
+mesh = SubResource("Mesh32")
+
+[node name="Snowcap5" type="MeshInstance3D" parent="Village" unique_id=951457381]
+transform = Transform3D(-0.99642414, 0, 0.08449188, 0, 1, 0, -0.08449188, 0, -0.99642414, 21, 8.524425, -49.74)
+mesh = SubResource("Mesh33")
+
+[node name="Summit6" type="MeshInstance3D" parent="Village" unique_id=15077717]
+transform = Transform3D(0.5570225, 0, 0.8304974, 0, 1, 0, -0.8304974, 0, 0.5570225, 35, 5.71131, -47.819)
+mesh = SubResource("Mesh34")
+
+[node name="Snowcap6" type="MeshInstance3D" parent="Village" unique_id=1876297191]
+transform = Transform3D(0.5570225, 0, 0.8304974, 0, 1, 0, -0.8304974, 0, 0.5570225, 35, 11.105325, -47.819)
+mesh = SubResource("Mesh35")
+
+[node name="Summit7" type="MeshInstance3D" parent="Village" unique_id=1565130464]
+transform = Transform3D(0.9694053, 0, 0.24546564, 0, 1, 0, -0.24546564, 0, 0.9694053, 49, 7.04835, -47.541)
+mesh = SubResource("Mesh36")
+
+[node name="Snowcap7" type="MeshInstance3D" parent="Village" unique_id=864553479]
+transform = Transform3D(0.9694053, 0, 0.24546564, 0, 1, 0, -0.24546564, 0, 0.9694053, 49, 13.705125, -47.541)
+mesh = SubResource("Mesh37")
+
+[node name="Lantern0" parent="Village" unique_id=1630548043 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, 12)
+
+[node name="Lantern1" parent="Village" unique_id=719751883 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0, 9)
+
+[node name="Lantern2" parent="Village" unique_id=965386558 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 3)
+
+[node name="Lantern3" parent="Village" unique_id=599892752 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0, -2)
+
+[node name="Lantern4" parent="Village" unique_id=1521376925 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.25, 0, -6.4)
+
+[node name="Lantern5" parent="Village" unique_id=1498135395 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0, -10.3)
+
+[node name="Lantern6" parent="Village" unique_id=1944063995 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, -10.3)
+
+[node name="Lantern7" parent="Village" unique_id=733559465 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 0, -20)
+
+[node name="Lantern8" parent="Village" unique_id=818448789 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0, -20)
+
+[node name="Lantern9" parent="Village" unique_id=2021359582 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -24)
+
+[node name="Lantern10" parent="Village" unique_id=488210073 instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0, -24)
+
+[node name="Crate0" type="StaticBody3D" parent="Village" unique_id=381715100]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.7, 0.415, -19)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/Crate0" unique_id=544859418]
+shape = SubResource("Collider38")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/Crate0" unique_id=1175420404]
+mesh = SubResource("Mesh38")
+
+[node name="CrateSnow0" type="MeshInstance3D" parent="Village" unique_id=1737503319]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.7, 0.9, -19)
+mesh = SubResource("Mesh39")
+
+[node name="Crate1" type="StaticBody3D" parent="Village" unique_id=309239627]
+transform = Transform3D(0.9800666, 0, 0.19866933, 0, 1, 0, -0.19866933, 0, 0.9800666, 10.7, 0.415, -17)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/Crate1" unique_id=1270820509]
+shape = SubResource("Collider40")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/Crate1" unique_id=575411131]
+mesh = SubResource("Mesh40")
+
+[node name="CrateSnow1" type="MeshInstance3D" parent="Village" unique_id=544847390]
+transform = Transform3D(0.9800666, 0, 0.19866933, 0, 1, 0, -0.19866933, 0, 0.9800666, 10.7, 0.9, -17)
+mesh = SubResource("Mesh41")
+
+[node name="Crate2" type="StaticBody3D" parent="Village" unique_id=346461970]
+transform = Transform3D(0.921061, 0, 0.38941833, 0, 1, 0, -0.38941833, 0, 0.921061, -10.7, 0.415, -15)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/Crate2" unique_id=686387058]
+shape = SubResource("Collider42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/Crate2" unique_id=196992698]
+mesh = SubResource("Mesh42")
+
+[node name="CrateSnow2" type="MeshInstance3D" parent="Village" unique_id=1875188118]
+transform = Transform3D(0.921061, 0, 0.38941833, 0, 1, 0, -0.38941833, 0, 0.921061, -10.7, 0.9, -15)
+mesh = SubResource("Mesh43")
+
+[node name="Crate3" type="StaticBody3D" parent="Village" unique_id=994099155]
+transform = Transform3D(0.8253356, 0, 0.5646425, 0, 1, 0, -0.5646425, 0, 0.8253356, 10.7, 0.415, -13)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/Crate3" unique_id=2119643199]
+shape = SubResource("Collider44")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/Crate3" unique_id=1178033333]
+mesh = SubResource("Mesh44")
+
+[node name="CrateSnow3" type="MeshInstance3D" parent="Village" unique_id=17011530]
+transform = Transform3D(0.8253356, 0, 0.5646425, 0, 1, 0, -0.5646425, 0, 0.8253356, 10.7, 0.9, -13)
+mesh = SubResource("Mesh45")
+
+[node name="Crate4" type="StaticBody3D" parent="Village" unique_id=134878961]
+transform = Transform3D(0.6967067, 0, 0.7173561, 0, 1, 0, -0.7173561, 0, 0.6967067, -10.7, 0.415, -11)
+
+[node name="Shape" type="CollisionShape3D" parent="Village/Crate4" unique_id=2065064356]
+shape = SubResource("Collider46")
+
+[node name="Mesh" type="MeshInstance3D" parent="Village/Crate4" unique_id=2003311021]
+mesh = SubResource("Mesh46")
+
+[node name="CrateSnow4" type="MeshInstance3D" parent="Village" unique_id=1966940368]
+transform = Transform3D(0.6967067, 0, 0.7173561, 0, 1, 0, -0.7173561, 0, 0.6967067, -10.7, 0.9, -11)
+mesh = SubResource("Mesh47")
+
+[node name="Gate" type="Node3D" parent="." unique_id=152864454]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10.7)
+
+[node name="Barricade" type="StaticBody3D" parent="Gate" unique_id=361308483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Gate/Barricade" unique_id=1041283577]
+shape = SubResource("Collider48")
+
+[node name="Mesh" type="MeshInstance3D" parent="Gate/Barricade" unique_id=2081965888]
+mesh = SubResource("Mesh48")
+
+[node name="Rib0" type="MeshInstance3D" parent="Gate" unique_id=1135855245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.04, 1.47, 0.21)
+mesh = SubResource("Mesh49")
+
+[node name="Rib1" type="MeshInstance3D" parent="Gate" unique_id=1724685899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.53, 1.47, 0.21)
+mesh = SubResource("Mesh50")
+
+[node name="Rib2" type="MeshInstance3D" parent="Gate" unique_id=1525922873]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.02, 1.47, 0.21)
+mesh = SubResource("Mesh51")
+
+[node name="Rib3" type="MeshInstance3D" parent="Gate" unique_id=1419370867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.51, 1.47, 0.21)
+mesh = SubResource("Mesh52")
+
+[node name="Rib4" type="MeshInstance3D" parent="Gate" unique_id=962695164]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.47, 0.21)
+mesh = SubResource("Mesh53")
+
+[node name="Rib5" type="MeshInstance3D" parent="Gate" unique_id=418215800]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.51, 1.47, 0.21)
+mesh = SubResource("Mesh54")
+
+[node name="Rib6" type="MeshInstance3D" parent="Gate" unique_id=253302516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.02, 1.47, 0.21)
+mesh = SubResource("Mesh55")
+
+[node name="Rib7" type="MeshInstance3D" parent="Gate" unique_id=1184094300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.53, 1.47, 0.21)
+mesh = SubResource("Mesh56")
+
+[node name="Rib8" type="MeshInstance3D" parent="Gate" unique_id=1012307603]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.04, 1.47, 0.21)
+mesh = SubResource("Mesh57")
+
+[node name="Brace" type="MeshInstance3D" parent="Gate" unique_id=1555157174]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+mesh = SubResource("Mesh58")
+
+[node name="Courtyard" type="Marker3D" parent="." unique_id=1024728282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7)
+
+[node name="MeleeSpot" type="Marker3D" parent="." unique_id=1310678356]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+
+[node name="SnowSpot" type="Marker3D" parent="." unique_id=416431028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.4)
+
+[node name="Arena" type="Marker3D" parent="." unique_id=1668120335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -16)
+
+[node name="Opponents" type="Node3D" parent="." unique_id=1461456917]
+
+[node name="GuardSpawns" type="Node3D" parent="." unique_id=1117479957]
+
+[node name="WestGuard" type="Marker3D" parent="GuardSpawns" unique_id=2105844455]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -17)
+
+[node name="EastGuard" type="Marker3D" parent="GuardSpawns" unique_id=1930119374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -19.5)
+
+[node name="Player" parent="." unique_id=728773446 instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 13.5)
+
+[node name="ObjectiveMarker" type="Node3D" parent="." unique_id=347020036]
+
+[node name="Beacon" type="MeshInstance3D" parent="ObjectiveMarker" unique_id=1576558273]
+transform = Transform3D(0.82667273, -0.4543079, 0.3319887, 0.5621416, 0.6409328, -0.52268726, 0.024678558, 0.61871594, 0.78522706, 0, 0.1, 0)
+mesh = SubResource("Mesh59")
+
+[node name="Relic" type="Node3D" parent="." unique_id=548171704]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -24)
+
+[node name="Plinth" type="MeshInstance3D" parent="Relic" unique_id=369682010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 0)
+mesh = SubResource("Mesh60")
+
+[node name="Rim" type="MeshInstance3D" parent="Relic" unique_id=948867906]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0)
+mesh = SubResource("Mesh61")
+
+[node name="Shard" type="MeshInstance3D" parent="Relic" unique_id=1566401109]
+transform = Transform3D(0.8041606, 0.41424417, 0.4262952, -0.36352676, 0.91015315, -0.19866933, -0.47029153, 0.0047923326, 0.88249815, 0, 1.33, 0)
+mesh = SubResource("Mesh62")
+
+[node name="AltarGlow" type="OmniLight3D" parent="Relic" unique_id=1688892955]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+light_color = Color(1, 0.7, 0.32, 1)
+light_energy = 1.7
+omni_range = 4.7
+
+[node name="Snowfall" type="CPUParticles3D" parent="." unique_id=1208782630]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -4)
+amount = 420
+lifetime = 6.5
+preprocess = 6.5
+local_coords = true
+mesh = SubResource("Flake")
+emission_shape = 3
+emission_box_extents = Vector3(16, 2.5, 23)
+direction = Vector3(0.4, -1, 0.08)
+spread = 13.0
+gravity = Vector3(0.1, -0.35, 0)
+initial_velocity_min = 0.5
+initial_velocity_max = 1.0
+scale_amount_min = 0.55
+scale_amount_max = 1.25
+
+[node name="HUD" parent="." unique_id=737506976 instance=ExtResource("3")]

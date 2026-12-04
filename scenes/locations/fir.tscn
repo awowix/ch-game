@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Trunk"]
+albedo_color = Color(0.24, 0.17, 0.16, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Pine"]
+albedo_color = Color(0.12, 0.25, 0.26, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Snow"]
+albedo_color = Color(0.78, 0.89, 0.97, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Mesh1"]
+material = SubResource("Trunk")
+size = Vector3(0.27, 1.15, 0.27)
+
+[sub_resource type="CylinderMesh" id="Mesh2"]
+material = SubResource("Pine")
+top_radius = 0.06
+bottom_radius = 1.25
+height = 1.73
+radial_segments = 7
+
+[sub_resource type="CylinderMesh" id="Mesh3"]
+material = SubResource("Snow")
+top_radius = 0.04
+bottom_radius = 1.0374999999999999
+height = 1.48
+radial_segments = 7
+
+[sub_resource type="CylinderMesh" id="Mesh4"]
+material = SubResource("Pine")
+top_radius = 0.06
+bottom_radius = 0.97
+height = 1.73
+radial_segments = 7
+
+[sub_resource type="CylinderMesh" id="Mesh5"]
+material = SubResource("Snow")
+top_radius = 0.04
+bottom_radius = 0.8050999999999999
+height = 1.48
+radial_segments = 7
+
+[sub_resource type="CylinderMesh" id="Mesh6"]
+material = SubResource("Pine")
+top_radius = 0.06
+bottom_radius = 0.69
+height = 1.73
+radial_segments = 7
+
+[sub_resource type="CylinderMesh" id="Mesh7"]
+material = SubResource("Snow")
+top_radius = 0.04
+bottom_radius = 0.5726999999999999
+height = 1.48
+radial_segments = 7
+
+[node name="Fir" type="Node3D"]
+
+[node name="Trunk" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.57, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh1")
+
+[node name="Branches0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.24, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh2")
+
+[node name="Snow0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.51, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh3")
+
+[node name="Branches1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2, 0)
+rotation = Vector3(0, 0.21, 0)
+mesh = SubResource("Mesh4")
+
+[node name="Snow1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.27, 0)
+rotation = Vector3(0, 0.21, 0)
+mesh = SubResource("Mesh5")
+
+[node name="Branches2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.76, 0)
+rotation = Vector3(0, 0.42, 0)
+mesh = SubResource("Mesh6")
+
+[node name="Snow2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.0300000000000002, 0)
+rotation = Vector3(0, 0.42, 0)
+mesh = SubResource("Mesh7")

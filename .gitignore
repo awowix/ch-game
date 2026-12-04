@@ -1,0 +1,13 @@
+# Godot editor cache and generated Android build template
+.godot/
+/android/
+
+# Blender backups and temporary files
+*.blend[0-9]*
+*.tmp
+*.temp
+*.bak
+
+# Windows desktop metadata
+Thumbs.db
+Desktop.ini

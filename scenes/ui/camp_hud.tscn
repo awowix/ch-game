@@ -1,0 +1,197 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/camp_hud.gd" id="1"]
+
+[sub_resource type="Theme" id="Theme"]
+default_font_size = 18
+Label/colors/font_color = Color(0.92, 0.96, 1, 1)
+Label/colors/font_shadow_color = Color(0.06, 0.1, 0.17, 0.85)
+Label/constants/shadow_offset_y = 1
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+content_margin_left = 20.0
+content_margin_top = 13.0
+content_margin_right = 20.0
+content_margin_bottom = 13.0
+bg_color = Color(0.048, 0.083, 0.135, 0.92)
+border_width_left = 2
+border_color = Color(0.42, 0.76, 0.9, 0.88)
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+
+[sub_resource type="StyleBoxFlat" id="BarBg"]
+bg_color = Color(0.12, 0.2, 0.28, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="BarFill"]
+bg_color = Color(0.86, 0.39, 0.34, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = SubResource("Theme")
+
+[node name="Health" type="PanelContainer" parent="Screen"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 24.0
+offset_top = 22.0
+offset_right = 294.0
+offset_bottom = 102.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Content" type="VBoxContainer" parent="Screen/Health"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="HealthReadout" type="Label" parent="Screen/Health/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+text = "ЗДОРОВЬЕ"
+unique_name_in_owner = true
+
+[node name="HealthBar" type="ProgressBar" parent="Screen/Health/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 11)
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+theme_override_styles/background = SubResource("BarBg")
+theme_override_styles/fill = SubResource("BarFill")
+
+[node name="Journal" type="PanelContainer" parent="Screen"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 24.0
+offset_top = 111.0
+offset_right = 572.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Content" type="VBoxContainer" parent="Screen/Journal"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Place" type="Label" parent="Screen/Journal/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "RAT KING   /   СНЕЖНЫЙ ПОРОГ"
+theme_override_colors/font_color = Color(0.56, 0.81, 0.93, 1)
+
+[node name="Objective" type="Label" parent="Screen/Journal/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 26
+text = ""
+unique_name_in_owner = true
+
+[node name="Task" type="Label" parent="Screen/Journal/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = ""
+unique_name_in_owner = true
+autowrap_mode = 2
+
+[node name="Controls" type="PanelContainer" parent="Screen"]
+anchor_left = 0.5
+anchor_top = 1
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = -486.0
+offset_top = -67.0
+offset_right = 486.0
+offset_bottom = -20.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Hint" type="Label" parent="Screen/Controls"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "WASD  ходьба    Shift  бег    Пробел  прыжок    Ctrl  уклонение    ЛКМ  удар    ПКМ  снег    Esc  курсор"
+horizontal_alignment = 1
+
+[node name="Aim" type="ColorRect" parent="Screen"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -2.0
+offset_top = -2.0
+offset_right = 2.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.75, 0.94, 1, 0.85)
+
+[node name="Result" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.026, 0.053, 0.087, 0.79)
+
+[node name="Card" type="PanelContainer" parent="Screen/Result"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -315.0
+offset_top = -110.0
+offset_right = 315.0
+offset_bottom = 110.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Content" type="VBoxContainer" parent="Screen/Result/Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 13
+
+[node name="ResultTitle" type="Label" parent="Screen/Result/Card/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 35
+text = ""
+unique_name_in_owner = true
+horizontal_alignment = 1
+
+[node name="ResultMessage" type="Label" parent="Screen/Result/Card/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+text = ""
+unique_name_in_owner = true
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Restart" type="Button" parent="Screen/Result/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(230, 46)
+text = "Начать заново  ·  R"

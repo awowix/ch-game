@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Trim"]
+albedo_color = Color(0.14, 0.16, 0.22, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Glow"]
+shading_mode = 0
+albedo_color = Color(1, 0.66, 0.28, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Mesh1"]
+material = SubResource("Trim")
+size = Vector3(0.13, 1.8, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh2"]
+material = SubResource("Trim")
+size = Vector3(0.39, 0.13, 0.39)
+
+[sub_resource type="BoxMesh" id="Mesh3"]
+material = SubResource("Glow")
+size = Vector3(0.27, 0.32, 0.27)
+
+[sub_resource type="BoxMesh" id="Mesh4"]
+material = SubResource("Trim")
+size = Vector3(0.36, 0.095, 0.36)
+
+[node name="Lantern" type="Node3D"]
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.9, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh1")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.065, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh2")
+
+[node name="Glass" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.86, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh3")
+
+[node name="Cap" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.06, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh4")
+
+[node name="Light" type="OmniLight3D" parent="."]
+position = Vector3(0, 1.86, 0)
+light_color = Color(1, 0.61, 0.31, 1)
+light_energy = 1.32
+omni_range = 4.4

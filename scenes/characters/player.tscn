@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://bnfb6456aqdij"]
+
+[ext_resource type="Script" path="res://scripts/characters/player.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/health.gd" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/rat_aviator.glb" id="3"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.42
+height = 1.66
+
+[sub_resource type="SphereShape3D" id="Camera"]
+radius = 0.22
+
+[sub_resource type="StandardMaterial3D" id="Slash"]
+shading_mode = 0
+albedo_color = Color(1, 0.69, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BladeTrail"]
+material = SubResource("Slash")
+size = Vector3(0.1, 0.065, 1.38)
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 5
+floor_snap_length = 0.2
+script = ExtResource("1")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.83, 0)
+shape = SubResource("Body")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Rat" parent="Visual" instance=ExtResource("3")]
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="Slash" type="MeshInstance3D" parent="Visual"]
+visible = false
+position = Vector3(0, 0.85, -0.85)
+mesh = SubResource("BladeTrail")
+
+[node name="CameraYaw" type="Node3D" parent="."]
+position = Vector3(0, 1.43, 0)
+
+[node name="Pitch" type="Node3D" parent="CameraYaw"]
+rotation = Vector3(-0.22, 0, 0)
+
+[node name="SpringArm" type="SpringArm3D" parent="CameraYaw/Pitch"]
+collision_mask = 1
+shape = SubResource("Camera")
+spring_length = 4.7
+margin = 0.13
+
+[node name="Camera3D" type="Camera3D" parent="CameraYaw/Pitch/SpringArm"]
+current = true
+fov = 66.0
+near = 0.1
+

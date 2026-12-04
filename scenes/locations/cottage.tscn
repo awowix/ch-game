@@ -1,0 +1,203 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.29, 0.15, 0.1, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Trim"]
+albedo_color = Color(0.14, 0.1, 0.1, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Rock"]
+albedo_color = Color(0.23, 0.29, 0.34, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Snow"]
+albedo_color = Color(0.87, 0.94, 1, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Glow"]
+shading_mode = 0
+albedo_color = Color(1, 0.61, 0.24, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Mesh1"]
+material = SubResource("Rock")
+size = Vector3(4.6, 0.46, 4.45)
+
+[sub_resource type="BoxMesh" id="Mesh2"]
+material = SubResource("Wood")
+size = Vector3(4.34, 2.37, 4.17)
+
+[sub_resource type="BoxShape3D" id="Collider2"]
+size = Vector3(4.34, 2.37, 4.17)
+
+[sub_resource type="BoxMesh" id="Mesh3"]
+material = SubResource("Wood")
+size = Vector3(2.6, 0.93, 4.15)
+
+[sub_resource type="BoxMesh" id="Mesh4"]
+material = SubResource("Trim")
+size = Vector3(0.97, 0.58, 4.68)
+
+[sub_resource type="BoxMesh" id="Mesh5"]
+material = SubResource("Trim")
+size = Vector3(0.85, 1.57, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh6"]
+material = SubResource("Rock")
+size = Vector3(0.52, 1.47, 0.56)
+
+[sub_resource type="BoxMesh" id="Mesh7"]
+material = SubResource("Snow")
+size = Vector3(0.62, 0.12, 0.64)
+
+[sub_resource type="BoxMesh" id="Mesh8"]
+material = SubResource("Trim")
+size = Vector3(2.92, 0.23, 4.94)
+
+[sub_resource type="BoxMesh" id="Mesh9"]
+material = SubResource("Snow")
+size = Vector3(2.92, 0.14, 4.96)
+
+[sub_resource type="BoxMesh" id="Mesh10"]
+material = SubResource("Trim")
+size = Vector3(0.75, 0.77, 0.11)
+
+[sub_resource type="BoxMesh" id="Mesh11"]
+material = SubResource("Glow")
+size = Vector3(0.54, 0.52, 0.045)
+
+[sub_resource type="BoxMesh" id="Mesh12"]
+material = SubResource("Trim")
+size = Vector3(0.055, 0.56, 0.04)
+
+[sub_resource type="BoxMesh" id="Mesh13"]
+material = SubResource("Snow")
+size = Vector3(0.91, 0.12, 0.25)
+
+[sub_resource type="BoxMesh" id="Mesh14"]
+material = SubResource("Trim")
+size = Vector3(2.92, 0.23, 4.94)
+
+[sub_resource type="BoxMesh" id="Mesh15"]
+material = SubResource("Snow")
+size = Vector3(2.92, 0.14, 4.96)
+
+[sub_resource type="BoxMesh" id="Mesh16"]
+material = SubResource("Trim")
+size = Vector3(0.75, 0.77, 0.11)
+
+[sub_resource type="BoxMesh" id="Mesh17"]
+material = SubResource("Glow")
+size = Vector3(0.54, 0.52, 0.045)
+
+[sub_resource type="BoxMesh" id="Mesh18"]
+material = SubResource("Trim")
+size = Vector3(0.055, 0.56, 0.04)
+
+[sub_resource type="BoxMesh" id="Mesh19"]
+material = SubResource("Snow")
+size = Vector3(0.91, 0.12, 0.25)
+
+[node name="Cottage" type="Node3D"]
+
+[node name="Foundation" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh1")
+
+[node name="Walls" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.48, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls"]
+shape = SubResource("Collider2")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls"]
+mesh = SubResource("Mesh2")
+
+[node name="Upper" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.79, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh3")
+
+[node name="Ridge" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.2, 0)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh4")
+
+[node name="Door" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.05, 2.13)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh5")
+
+[node name="Chimney" type="MeshInstance3D" parent="."]
+position = Vector3(1.18, 3.1, -0.87)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh6")
+
+[node name="ChimneySnow" type="MeshInstance3D" parent="."]
+position = Vector3(1.18, 3.86, -0.87)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh7")
+
+[node name="Roof0" type="MeshInstance3D" parent="."]
+position = Vector3(-1.16, 2.99, 0)
+rotation = Vector3(0, 0, 0.52)
+mesh = SubResource("Mesh8")
+
+[node name="RoofSnow0" type="MeshInstance3D" parent="."]
+position = Vector3(-1.14, 3.15, 0)
+rotation = Vector3(0, 0, 0.52)
+mesh = SubResource("Mesh9")
+
+[node name="Frame0" type="MeshInstance3D" parent="."]
+position = Vector3(-1.39, 1.56, 2.13)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh10")
+
+[node name="Window0" type="MeshInstance3D" parent="."]
+position = Vector3(-1.39, 1.56, 2.2)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh11")
+
+[node name="Muntin0" type="MeshInstance3D" parent="."]
+position = Vector3(-1.39, 1.56, 2.23)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh12")
+
+[node name="Sill0" type="MeshInstance3D" parent="."]
+position = Vector3(-1.39, 1.19, 2.19)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh13")
+
+[node name="Roof2" type="MeshInstance3D" parent="."]
+position = Vector3(1.16, 2.99, 0)
+rotation = Vector3(0, 0, -0.52)
+mesh = SubResource("Mesh14")
+
+[node name="RoofSnow2" type="MeshInstance3D" parent="."]
+position = Vector3(1.14, 3.15, 0)
+rotation = Vector3(0, 0, -0.52)
+mesh = SubResource("Mesh15")
+
+[node name="Frame2" type="MeshInstance3D" parent="."]
+position = Vector3(1.39, 1.56, 2.13)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh16")
+
+[node name="Window2" type="MeshInstance3D" parent="."]
+position = Vector3(1.39, 1.56, 2.2)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh17")
+
+[node name="Muntin2" type="MeshInstance3D" parent="."]
+position = Vector3(1.39, 1.56, 2.23)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh18")
+
+[node name="Sill2" type="MeshInstance3D" parent="."]
+position = Vector3(1.39, 1.19, 2.19)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("Mesh19")
