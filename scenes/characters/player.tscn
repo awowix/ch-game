@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/characters/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="2"]
-[ext_resource type="PackedScene" path="res://assets/models/rat_aviator.glb" id="3"]
+[ext_resource type="PackedScene" path="res://assets/models/warrior_rat_archer.glb" id="3"]
+
+[ext_resource type="Script" path="res://scripts/characters/warrior_animation.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 0.42
@@ -34,7 +36,11 @@ shape = SubResource("Body")
 
 [node name="Visual" type="Node3D" parent="."]
 
-[node name="Rat" parent="Visual" instance=ExtResource("3")]
+[node name="Warrior" type="Node3D" parent="Visual"]
+script = ExtResource("4")
+
+[node name="Model" parent="Visual/Warrior" instance=ExtResource("3")]
+scale = Vector3(0.87, 0.87, 0.87)
 rotation = Vector3(0, 3.14159, 0)
 
 [node name="Slash" type="MeshInstance3D" parent="Visual"]

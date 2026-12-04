@@ -17,8 +17,7 @@ const LOOK_SENSITIVITY := 0.0028
 @onready var spring_arm: SpringArm3D = $CameraYaw/Pitch/SpringArm
 @onready var camera: Camera3D = $CameraYaw/Pitch/SpringArm/Camera3D
 @onready var slash: MeshInstance3D = $Visual/Slash
-@onready var rig: Node3D = $Visual/Rat
-@onready var animation := rig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+@onready var warrior := $Visual/Warrior
 
 var active := true
 var controls_captured := false
@@ -26,11 +25,7 @@ var dodge_time := 0.0
 var dodge_cooldown := 0.0
 var attack_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
-var gait := 0.0
-var was_airborne := false
-var swing_time := 0.0
 var capture_click_consumed := false
-var death_tween: Tween
 
 func _ready() -> void:
 	spring_arm.add_excluded_object(get_rid())
@@ -80,9 +75,11 @@ func _physics_process(delta: float) -> void:
 		face(dodge_direction)
 		dodge_time = DODGE_DURATION
 		dodge_cooldown = 0.72
+		warrior.play_action(&"Dodge")
 		performed.emit(&"dodge")
 	elif captured and grounded and Input.is_action_just_pressed("jump") and dodge_time == 0.0:
 		velocity.y = 6.4
+		warrior.play_action(&"Jump")
 		performed.emit(&"jump")
 
 	var desired := direction * (RUN_SPEED if sprinting else WALK_SPEED)
@@ -105,7 +102,7 @@ func _physics_process(delta: float) -> void:
 			face(-orbit.transform.basis.z)
 			_cast_snow()
 	capture_click_consumed = false
-	_update_pose(delta, speed)
+	warrior.update_locomotion(delta, speed, is_on_floor(), sprinting)
 
 func face(direction: Vector3) -> void:
 	visual.rotation.y = atan2(-direction.x, -direction.z)
@@ -113,21 +110,22 @@ func face(direction: Vector3) -> void:
 func receive_hit(amount: int, _slow: float = 0.0) -> bool:
 	if not active or dodge_time > 0.0:
 		return false
-	return health.damage(amount)
+	var applied: bool = health.damage(amount)
+	if applied and active:
+		warrior.play_action(&"Hit")
+	return applied
 
 func set_finished() -> void:
 	active = false
 	velocity = Vector3.ZERO
 	set_controls_captured(false)
+	warrior.reset_to_idle()
 
 func _on_depleted() -> void:
 	set_finished()
-	death_tween = create_tween()
-	death_tween.tween_property(visual, "rotation:z", -1.24, 0.3)
+	warrior.play_action(&"Death")
 
 func respawn_at(point: Vector3) -> void:
-	if death_tween != null:
-		death_tween.kill()
 	global_position = point
 	reset_physics_interpolation()
 	visual.rotation = Vector3.ZERO
@@ -136,16 +134,16 @@ func respawn_at(point: Vector3) -> void:
 	dodge_time = 0.0
 	dodge_cooldown = 0.0
 	attack_cooldown = 0.0
-	swing_time = 0.0
 	slash.hide()
 	velocity = Vector3.ZERO
 	health.restore()
+	warrior.reset_to_idle()
 	active = true
 	set_controls_captured(true)
 
 func _melee() -> void:
 	attack_cooldown = 0.42
-	swing_time = 0.26
+	warrior.play_action(&"SwordAttack")
 	var forward := -visual.global_basis.z
 	for node in get_tree().get_nodes_in_group("opponents"):
 		var target := node as Node3D
@@ -167,28 +165,9 @@ func _melee() -> void:
 
 func _cast_snow() -> void:
 	attack_cooldown = 0.67
+	warrior.play_action(&"MagicCast")
 	var bolt := FrostBolt.instantiate()
 	bolt.direction = -visual.global_basis.z
 	bolt.source = self
 	get_parent().add_child(bolt)
 	bolt.global_position = global_position + Vector3.UP * 0.81
-
-func _update_pose(delta: float, speed: float) -> void:
-	var airborne := not is_on_floor()
-	if airborne != was_airborne and animation != null and animation.has_animation("Take 001"):
-		if airborne:
-			animation.play("Take 001")
-		else:
-			animation.stop()
-	was_airborne = airborne
-	swing_time = maxf(swing_time - delta, 0.0)
-	gait += delta * (4.0 + speed * 1.35)
-	var moving := speed > 0.4 and not airborne and dodge_time == 0.0
-	var bob := absf(sin(gait)) * 0.085 if moving else 0.0
-	var sway := sin(gait) * 0.075 if moving else 0.0
-	var twist := sin(PI * swing_time / 0.26) * 0.56
-	var blend := minf(delta * 15.0, 1.0)
-	rig.position.y = lerpf(rig.position.y, bob, blend)
-	rig.rotation.x = lerpf(rig.rotation.x, -0.63 if dodge_time > 0.0 else -speed * 0.019, blend)
-	rig.rotation.y = lerpf(rig.rotation.y, PI + twist, blend)
-	rig.rotation.z = lerpf(rig.rotation.z, sway, blend)

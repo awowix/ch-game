@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bh2v50g8hfl7b"
-path="res://.godot/imported/rat_aviator.glb-fde94ee784688c360fd457c1b0f44a72.scn"
+uid="uid://b41sx78fqutrn"
+path="res://.godot/imported/warrior_rat_archer.glb-577becc1d78a99d2560a2b58e87dfec3.scn"
 
 [deps]
 
-source_file="res://assets/models/rat_aviator.glb"
-dest_files=["res://.godot/imported/rat_aviator.glb-fde94ee784688c360fd457c1b0f44a72.scn"]
+source_file="res://assets/models/warrior_rat_archer.glb"
+dest_files=["res://.godot/imported/warrior_rat_archer.glb-577becc1d78a99d2560a2b58e87dfec3.scn"]
 
 [params]
 
@@ -41,5 +41,5 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=1
-gltf/texture_map_mode=1
+gltf/embedded_image_handling=3
+gltf/texture_map_mode=0
