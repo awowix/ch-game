@@ -3,6 +3,7 @@ extends Node3D
 enum Goal { TUTORIAL, GUARDS, COMPLETE }
 
 const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
+const PlayBounds := preload("res://scripts/locations/play_bounds.gd")
 const Progress := preload("res://scripts/locations/camp_progress.gd")
 const Interaction := preload("res://scripts/locations/interaction.gd")
 const Overlay := preload("res://scripts/ui/journey_overlay.gd")
@@ -49,6 +50,11 @@ func _ready() -> void:
 	checkpoint.global_position = ground.surface_point(checkpoint.global_position, 0.06)
 	relic.get_node("Shard").hide()
 	relic.get_node("AltarGlow").hide()
+	_solid_plinth()
+	# Inner faces of the palisade (camp.tscn: walls at x = ±14.04, z = 19 and z = -27). On the
+	# inner face rather than outside, the walls leave no room to stand on: from the snowbank
+	# in the north-east corner the hero could jump onto the 1.74 m side wall and walk its top.
+	PlayBounds.enclose(self, PackedVector2Array([Vector2(-13.61, 18.56), Vector2(13.61, 18.56), Vector2(13.61, -26.56), Vector2(-13.61, -26.56)]))
 	LevelNavigation.build(self, "camp", AABB(Vector3(-44,-4,-48), Vector3(88,14,86)))
 	overlay = Overlay.new()
 	overlay.player = player
@@ -199,3 +205,16 @@ func _on_guide_toggled(open: bool) -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(hud) and hud.is_guide_open():
 		get_tree().paused = false
+
+# The altar plinth had no collision, so the hero walked straight through it.
+func _solid_plinth() -> void:
+	var body := StaticBody3D.new()
+	body.name = "PlinthBody"
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.68
+	shape.height = 1.05
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	collider.position.y = 0.52
+	body.add_child(collider)
+	relic.add_child(body)

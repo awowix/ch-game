@@ -7,7 +7,10 @@ const SAFE_SPAWN := Vector3(0, 0.06, -40.5)
 const THRONE_STEP := Vector3(-0.04, 1.66, -64.55)
 const THRONE_SEAT := Vector3(-0.04, 1.68, -66.38)
 const THRONE_INTERACT := Vector3(-0.04, 1.66, -65.31)
+# Half-width of the carpet ramp laid over the throne stairs.
+const CARPET := 1.46
 
+const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const PAVERS := preload("res://assets/materials/crownfall_pavers.gdshader")
 const TIMBER := preload("res://assets/materials/storybook_timber.gdshader")
 
@@ -27,7 +30,9 @@ func build() -> void:
 			for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 				var label := String(mesh.name)
 				var center := (mesh.global_transform * mesh.get_aabb()).get_center()
-				if label.begins_with("Table_Dinner") or (label.begins_with("Chair") and center.z > -51.0 and center.z < -37.0):
+				# The tableware travels with the tables; left behind, it floated mid-air in the arena.
+				var tableware := label.begins_with("Candle") or label.begins_with("Cup") or label.begins_with("Wine")
+				if label.begins_with("Table_Dinner") or tableware or (label.begins_with("Chair") and center.z > -51.0 and center.z < -37.0):
 					mesh.global_position.z += 6.8
 				if label.begins_with("Throne"):
 					var pivot := Vector3(0, 1.66, -66.78)
@@ -37,8 +42,8 @@ func build() -> void:
 					mesh.global_transform = pose
 				if label.begins_with("BaseGround"):
 					_floor_collision(mesh)
-				elif label.begins_with("Wall_Base") or label.begins_with("Wall_Beam") or label.begins_with("Table_Dinner") or label.begins_with("Chair") or label.begins_with("Effigy") or label.begins_with("Throne"):
-					mesh.create_trimesh_collision()
+				elif label.begins_with("Wall_Base") or label.begins_with("Wall_Beam") or label.begins_with("Table_Dinner") or label.begins_with("Chair") or label.begins_with("Effigy") or label.begins_with("Throne") or label.begins_with("Doors"):
+					LevelNavigation.solidify(mesh)
 				if label.begins_with("Windows"):
 					for surface in mesh.mesh.get_surface_count():
 						var source_material := mesh.get_active_material(surface) as StandardMaterial3D
@@ -130,9 +135,30 @@ func _floor_collision(ground: MeshInstance3D) -> void:
 		var reaches_carpet := minf(a.x, minf(b.x, c.x)) < 1.5 and maxf(a.x, maxf(b.x, c.x)) > -1.5
 		var on_stairs := minf(a.z, minf(b.z, c.z)) < -60.05 and maxf(a.z, maxf(b.z, c.z)) > -65.0 and minf(a.z, minf(b.z, c.z)) >= -66.0
 		if reaches_carpet and on_stairs and highest > 0.055 and lowest < 1.60:
+			# The ramp replaces the steps under the carpet only. Dropping whole triangles also
+			# removed the steps beside it, leaving holes through which the hero fell out of the hall.
+			var triangle: Array[Vector3] = [a, b, c]
+			for side in [-1.0, 1.0]:
+				var piece := _beyond_carpet(triangle, side)
+				for k in range(1, piece.size() - 1):
+					filtered.append_array(PackedVector3Array([piece[0], piece[k], piece[k + 1]]))
 			continue
 		filtered.append_array(PackedVector3Array([a,b,c]))
 	_static_floor("ImportedHallFloor", filtered)
+
+# The part of a polygon on one side of the carpet (x * side >= CARPET).
+static func _beyond_carpet(points: Array[Vector3], side: float) -> Array[Vector3]:
+	var kept: Array[Vector3] = []
+	for i in points.size():
+		var p := points[i]
+		var q := points[(i + 1) % points.size()]
+		var dp := p.x * side - CARPET
+		var dq := q.x * side - CARPET
+		if dp >= 0.0:
+			kept.append(p)
+		if (dp >= 0.0) != (dq >= 0.0):
+			kept.append(p.lerp(q, dp / (dp - dq)))
+	return kept
 
 func _stair_ramp() -> void:
 	var edges := [Vector2(0.017, -60.2), Vector2(0.51, -62.12), Vector2(1.39, -63.78), Vector2(1.66, -64.90), Vector2(1.66, -67.2)]
@@ -140,10 +166,10 @@ func _stair_ramp() -> void:
 	for i in edges.size() - 1:
 		var low: Vector2 = edges[i]
 		var high: Vector2 = edges[i + 1]
-		var a := Vector3(-1.46, low.x, low.y)
-		var b := Vector3(1.46, low.x, low.y)
-		var c := Vector3(-1.46, high.x, high.y)
-		var d := Vector3(1.46, high.x, high.y)
+		var a := Vector3(-CARPET, low.x, low.y)
+		var b := Vector3(CARPET, low.x, low.y)
+		var c := Vector3(-CARPET, high.x, high.y)
+		var d := Vector3(CARPET, high.x, high.y)
 		list.append_array(PackedVector3Array([a, c, b, b, c, d]))
 	_static_floor("CarpetStairRamp", list)
 

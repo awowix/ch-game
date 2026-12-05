@@ -52,6 +52,15 @@ static func _region(world: Node3D, label: String, layers: int, mesh: NavigationM
 	region.navigation_mesh = mesh
 	world.add_child(region)
 
+# Trimesh collision that also blocks from behind. Several imported models have faces wound
+# inwards, and one-sided collision let characters walk straight into them.
+static func solidify(view: MeshInstance3D) -> void:
+	view.create_trimesh_collision()
+	var body := view.get_child(view.get_child_count() - 1)
+	for collider: CollisionShape3D in body.find_children("*", "CollisionShape3D", false, false):
+		if collider.shape is ConcavePolygonShape3D:
+			collider.shape.backface_collision = true
+
 static func clear_capsule(actor: CollisionObject3D, at: Vector3, radius: float, height: float, mask := WORLD_MASK) -> bool:
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = radius

@@ -38,6 +38,9 @@ func _ready() -> void:
 	Storybook.ink(_area_title, 43, Color("#fff0c2"), 9)
 	_area_title.hide()
 	_place(screen, _area_title, Vector2(0.5, 0.2), Rect2(-375, 0, 750, 60))
+	# Keep the dock and the area title under the guide and result veils instead of drawing over them.
+	for overlay: Control in [_dock, _area_title]:
+		screen.move_child(overlay, guide.get_index())
 
 func _process(_delta: float) -> void:
 	var amount: int = Journey.progress.shards.size()

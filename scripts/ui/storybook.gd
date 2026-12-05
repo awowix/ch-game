@@ -4,7 +4,8 @@ const LETTERS := preload("res://assets/ui/main_menu/Alegreya.ttf")
 const PAPER := preload("res://assets/ui/main_menu/parchment.png")
 const NIGHT := preload("res://assets/ui/storybook/dark-card.svg")
 const SLOT := preload("res://assets/ui/storybook/slot.svg")
-const BRUSH := preload("res://assets/ui/main_menu/selection.png")
+# Crown-free stroke with tapered ends; cropping selection.png left a hard vertical edge.
+const BRUSH := preload("res://assets/ui/storybook/button_brush.png")
 const STAFF_ICON := preload("res://assets/ui/storybook/frostwood_staff.svg")
 const ICONS := preload("res://assets/ui/storybook/icons.png")
 const MOVES := preload("res://assets/ui/storybook/movement.png")
@@ -97,12 +98,8 @@ static func skin(paper := false) -> Theme:
 	theme.set_color("font_hover_color", "PopupMenu", Color("#2f1c17"))
 	theme.set_constant("v_separation", "PopupMenu", 9)
 
-	var wash := AtlasTexture.new()
-	wash.atlas = BRUSH
-	wash.region = Rect2(392, 177, 1768, 314)
-	wash.filter_clip = true
 	var paint := StyleBoxTexture.new()
-	paint.texture = wash
+	paint.texture = BRUSH
 	var idle := StyleBoxEmpty.new()
 	for style: StyleBox in [paint, idle]:
 		style.set_content_margin(SIDE_LEFT, 16)

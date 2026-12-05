@@ -131,6 +131,7 @@ locale/translations=PackedStringArray("res://assets/localization/storybook.en.tr
 3d_physics/layer_1="Terrain"
 3d_physics/layer_2="Player"
 3d_physics/layer_3="Opponents"
+3d_physics/layer_4="Bounds"
 
 [physics]
 

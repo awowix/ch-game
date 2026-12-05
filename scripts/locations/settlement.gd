@@ -10,6 +10,11 @@ const World := preload("res://scripts/locations/settlement_world.gd")
 const Chest := preload("res://scripts/locations/supply_chest.gd")
 const Interaction := preload("res://scripts/locations/interaction.gd")
 const Resident := preload("res://scripts/characters/resident.gd")
+const Castle := preload("res://scripts/locations/crownfall_castle.gd")
+const RoyalCrown := preload("res://scripts/characters/royal_crown.gd")
+const DevourCutscene := preload("res://scripts/locations/devour_cutscene.gd")
+## Where the hero stands when the duel restarts after the Nutcracker devoured him.
+const REMATCH_SPAWN := Vector3(0, 0.06, -46.5)
 const GUARD_POSITIONS := [Vector3(-3.4,0.05,-19),Vector3(3.4,0.05,-20),Vector3(-7.1,0.05,-23),Vector3(7.1,0.05,-24)]
 const LEADER_NAMES := ["", "Предводитель Бран", "Магистра Льдинка", "Капитан Седой"]
 const SHARD_NOTICES := ["", "UI_REWARD_SWORD", "UI_REWARD_WAVE", "UI_REWARD_CROWN"]
@@ -32,6 +37,7 @@ var _marker: Label3D
 var _hall: Node3D
 var _coronation_camera: Camera3D
 var _crown: Node3D
+var _uniforms := {}
 var _seat_entry: Node3D
 var _sitting := false
 var _boss_intro := false
@@ -39,6 +45,7 @@ var _palace_lock: CollisionShape3D
 var _altar: Node3D
 var _trap_time := 0.0
 var _opening_door: Node3D
+var _devour: Node3D
 
 func _ready() -> void:
 	var world := World.new()
@@ -143,21 +150,27 @@ func _make_palace_gate(gate: Node3D) -> void:
 	material.roughness = 0.81
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color("#bd9150")
-	for i in 16:
+	# Planks fill the castle's arched gateway; above the arch they are hidden by the façade.
+	var half: float = Castle.GATE_HALF + 0.12
+	var count := 7
+	var width := half * 2.0 / count
+	for i in count:
+		var x := -half + width * (i + 0.5)
+		var top: float = Castle.arch_height(maxf(absf(x) - width * 0.5, 0.0)) + 0.1
 		var panel := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(1.13, 4.8, 0.32)
+		box.size = Vector3(width - 0.03, top, 0.32)
 		panel.mesh = box
 		panel.material_override = material
-		panel.position.x = i * 1.14 - 8.55
+		panel.position = Vector3(x, top * 0.5 - gate.position.y, 0)
 		gate.add_child(panel)
-	for y in [-1.35, 1.3]:
+	for y in [1.2, 4.1, 6.9]:
 		var brace := MeshInstance3D.new()
 		var bar := BoxMesh.new()
-		bar.size = Vector3(18, 0.20, 0.30)
+		bar.size = Vector3(half * 2.0, 0.20, 0.30)
 		brace.mesh = bar
 		brace.material_override = metal
-		brace.position = Vector3(0,y,0.12)
+		brace.position = Vector3(0, y - gate.position.y, 0.12)
 		gate.add_child(brace)
 
 func _stage() -> int:
@@ -305,7 +318,7 @@ func _spawn_challenge() -> void:
 		_finish_challenge()
 
 func _style_soldier(unit: CharacterBody3D) -> void:
-	var costume := load("res://assets/models/nutcracker_king.glb") as PackedScene
+	var costume := load("res://assets/models/basic_nutcracker_rig.scn") as PackedScene
 	if costume == null:
 		return
 	var rig := unit.get_node("Visual/Warrior")
@@ -315,6 +328,17 @@ func _style_soldier(unit: CharacterBody3D) -> void:
 	model.rotation.y = PI
 	model.scale = Vector3.ONE * 0.81
 	rig.add_child(model)
+	# Красный мундир — только у самого Щелкунчика: мечники в сливовом, стрелки в стальном.
+	var body := model.find_child("Body", true, false) as MeshInstance3D
+	body.set_surface_override_material(0, _soldier_uniform(body, unit.ranged))
+
+func _soldier_uniform(body: MeshInstance3D, ranged: bool) -> Material:
+	var key := "steel" if ranged else "plum"
+	if not _uniforms.has(key):
+		var uniform := body.get_active_material(0).duplicate() as BaseMaterial3D
+		uniform.albedo_texture = load("res://assets/models/basic_nutcracker_soldier_%s.png" % key) as Texture2D
+		_uniforms[key] = uniform
+	return _uniforms[key]
 
 func _defeat(unit: CharacterBody3D, id: String) -> void:
 	opponents.erase(unit)
@@ -376,7 +400,7 @@ func _physics_process(_delta: float) -> void:
 			player.receive_hit(11, 0.35)
 			Effects.burst(self, player.global_position, 0.7, Effects.ICE)
 
-func _spawn_boss() -> void:
+func _spawn_boss(rematch := false) -> void:
 	var boss_scene := load("res://scenes/characters/nutcracker.tscn") as PackedScene
 	if boss_scene == null:
 		return
@@ -392,6 +416,13 @@ func _spawn_boss() -> void:
 	for follower in allies:
 		follower.army_enabled = false
 	_refresh_goal()
+	if rematch:
+		# Straight back into the sealed hall: the challenge was already spoken.
+		_boss_intro = false
+		_hall.set_sealed(true)
+		_boss.begin_duel()
+		_refresh_goal()
+		return
 	overlay.open_dialogue("NUTCRACKER_TITLE", PackedStringArray(["NUTCRACKER_CHALLENGE"]), func() -> void:
 		_boss_intro = false
 		if is_instance_valid(_boss):
@@ -496,34 +527,11 @@ func _make_crown() -> void:
 	if is_instance_valid(_crown):
 		return
 	var mount: BoneAttachment3D = player.warrior._attachment("RoyalCrown", "Head")
-	_crown = Node3D.new()
+	_crown = RoyalCrown.build()
 	mount.add_child(_crown)
-	_crown.position = Vector3(0, 0.20, 0.015)
-	_crown.rotation.x = -PI * 0.5
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#f5c361")
-	material.metallic = 0.70
-	material.roughness = 0.30
-	var ring := MeshInstance3D.new()
-	var shape := CylinderMesh.new()
-	shape.top_radius = 0.19
-	shape.bottom_radius = 0.17
-	shape.height = 0.083
-	shape.radial_segments = 12
-	ring.mesh = shape
-	ring.material_override = material
-	_crown.add_child(ring)
-	for i in 8:
-		var spike := MeshInstance3D.new()
-		var tip := CylinderMesh.new()
-		tip.top_radius = 0.007
-		tip.bottom_radius = 0.042
-		tip.height = 0.095 if i % 2 == 0 else 0.065
-		tip.radial_segments = 5
-		spike.mesh = tip
-		spike.material_override = material
-		spike.position = Vector3(cos(i * TAU / 8), 0.069, sin(i * TAU / 8)) * Vector3(0.16,1,0.16)
-		_crown.add_child(spike)
+	# Подобрано по рендерам: корона стоит вертикально на макушке между ушами
+	# (учитывает масштаб модели героя 0.87 и наклон кости головы).
+	_crown.transform = Transform3D(Basis.from_euler(Vector3(-0.4549, 0, 0)).scaled(Vector3.ONE * 1.264), Vector3(0, 0.1388, -0.0039))
 
 func _stand_up() -> void:
 	if not _sitting:
@@ -583,11 +591,38 @@ func _objective(copy: String, point: Vector3, show_marker := true) -> void:
 
 func _on_death() -> void:
 	dead = true
+	if chapter == 4 and _stage() == 2 and is_instance_valid(_boss) and _boss.engaged and DevourCutscene.can_play(_boss):
+		_play_devour()
+		return
 	hud.show_result("DEFEAT", "UI_RESPAWN", "Respawn")
+
+## The Nutcracker's final blow: he eats the hero, then the duel can be fought again at once.
+func _play_devour() -> void:
+	_devour = DevourCutscene.new()
+	_devour.boss = _boss
+	_devour.hero = player
+	hud.hide()
+	overlay.hide()
+	overlay.hide_boss()
+	if is_instance_valid(_marker):
+		_marker.visible = false
+	add_child(_devour)
+	await _devour.finished
+	if not dead:
+		return
+	hud.show()
+	hud.show_result("DEFEAT", "DEVOURED", "FIGHT_AGAIN")
 
 func _respawn() -> void:
 	if not dead:
 		return
+	var rematch := is_instance_valid(_devour)
+	if rematch:
+		_devour.restore()
+		_devour.queue_free()
+		_devour = null
+		hud.show()
+		overlay.show()
 	for enemy in opponents:
 		if is_instance_valid(enemy):
 			enemy.reset_to_home()
@@ -595,14 +630,17 @@ func _respawn() -> void:
 		_boss.queue_free()
 		_boss = null
 		_boss_intro = false
-		_hall.set_sealed(false, true)
+		if not rematch:
+			_hall.set_sealed(false, true)
 		overlay.hide_boss()
 	dead = false
 	hud.hide_result()
-	player.respawn_at(checkpoint)
+	player.respawn_at(REMATCH_SPAWN if rematch else checkpoint)
 	for i in allies.size():
 		allies[i].reset_formation(checkpoint + allies[i].formation + Vector3.UP * 0.05)
 	_refresh_goal()
+	if rematch:
+		_spawn_boss(true)
 
 func _guide_toggled(open: bool) -> void:
 	player.set_controls_captured(not open and not dead)

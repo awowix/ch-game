@@ -44,7 +44,7 @@ var _caption: Label3D
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 1
+	collision_mask = 9
 	floor_snap_length = 0.2
 	var body := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -191,7 +191,7 @@ func _follow(delta: float) -> Vector3:
 		_search_wait = 0.36
 	var facing: Vector3 = player.squad_heading
 	var right := facing.cross(Vector3.UP)
-	var destination := player.global_position + right * formation.x - facing * formation.z
+	var destination := _clear_camera_line(player.global_position + right * formation.x - facing * formation.z)
 	state = State.FOLLOW
 	var stop_radius := 0.86
 	if is_instance_valid(_target):
@@ -226,6 +226,28 @@ func _follow(delta: float) -> Vector3:
 	if test_move(global_transform, desired * delta * 2.0):
 		return direction * pace
 	return desired
+
+# The rear formation slot sits on the camera's sight line, so the follower hid the hero.
+# Slide any slot that falls between the camera and the hero out to the side.
+func _clear_camera_line(destination: Vector3) -> Vector3:
+	var eye: Vector3 = player.camera.global_position
+	var sight := (player.global_position - eye) * Vector3(1, 0, 1)
+	var length := sight.length()
+	if length < 0.1:
+		return destination
+	var along := sight / length
+	var offset := (destination - eye) * Vector3(1, 0, 1)
+	var depth := offset.dot(along)
+	if depth <= 0.0 or depth >= length:
+		return destination
+	var lateral := offset - along * depth
+	const CLEARANCE := 1.3
+	if lateral.length() >= CLEARANCE:
+		return destination
+	var side := lateral.normalized() if lateral.length() > 0.05 else along.cross(Vector3.UP) * (-1.0 if formation.x < 0.0 else 1.0)
+	# Also keep the follower out of the camera's near field, where it would fill the frame.
+	var cleared := eye + along * maxf(depth, length * 0.5) + side * CLEARANCE
+	return Vector3(cleared.x, destination.y, cleared.z)
 
 func _squad_spacing() -> Vector3:
 	var push := Vector3.ZERO

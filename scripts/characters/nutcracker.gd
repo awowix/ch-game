@@ -14,6 +14,7 @@ const Effects := preload("res://scripts/combat/frost_effects.gd")
 const Cracks := preload("res://scripts/combat/king_cracks.gdshader")
 const Shockwave := preload("res://scripts/combat/king_shockwave.gd")
 const Blade := preload("res://scripts/combat/blade_ribbon.gd")
+const BerserkModel := preload("res://assets/models/barserk_nutcracker_rig.scn")
 const HallGrowthPoint := Vector3(0, 0, -56)
 const PHASE_ONE := "Phase I · The False King"
 const PHASE_TWO := "Phase II · Broken King"
@@ -26,8 +27,9 @@ const SECOND_PATTERN := [Strike.BERSERK, Strike.SLAM, Strike.HEAVY, Strike.SLAM]
 @onready var warning: MeshInstance3D = $AttackWarning
 @onready var telegraph: Label3D = $Telegraph
 @onready var agent: NavigationAgent3D = $NavigationAgent3D
-@onready var animation: AnimationPlayer = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
-@onready var skeleton: Skeleton3D = visual.find_child("Skeleton3D", true, false) as Skeleton3D
+@onready var model: Node3D = $Visual/Model
+@onready var animation: AnimationPlayer = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+@onready var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false) as Skeleton3D
 
 var target: CharacterBody3D
 var engaged := true
@@ -59,9 +61,10 @@ func _ready() -> void:
 	health.depleted.connect(_die)
 	body.shape = body.shape.duplicate()
 	_ground_recovery.fallback = HallGrowthPoint
-	for name_in_clip in [&"Idle", &"Walk", &"Run", &"CombatIdle"]:
-		animation.get_animation(name_in_clip).loop_mode = Animation.LOOP_LINEAR
+	_loop_gaits()
 	_damage_meshes = visual.find_children("*", "MeshInstance3D", true, false)
+	_blade = Blade.new()
+	add_child(_blade)
 	_create_sword()
 	_play(&"CombatIdle")
 	if engaged:
@@ -226,6 +229,7 @@ func _animate_growth() -> void:
 	_blade.clear()
 	telegraph.text = "Корона трескается…"
 	telegraph.show()
+	_become_berserk()
 	_play(&"BerserkTransformation", true)
 	_announce_hp(health.current, health.maximum)
 	_crack_coat = ShaderMaterial.new()
@@ -295,6 +299,25 @@ func _die() -> void:
 	ending.tween_interval(1.1)
 	ending.tween_callback(defeated.emit)
 
+func _loop_gaits() -> void:
+	for name_in_clip in [&"Idle", &"Walk", &"Run", &"CombatIdle"]:
+		animation.get_animation(name_in_clip).loop_mode = Animation.LOOP_LINEAR
+
+## Во второй фазе обычный Щелкунчик сменяется моделью берсерка на том же скелете.
+func _become_berserk() -> void:
+	var berserk := BerserkModel.instantiate() as Node3D
+	berserk.name = "Model"
+	berserk.transform = model.transform
+	model.name = "FalseKing"
+	model.queue_free()
+	visual.add_child(berserk)
+	model = berserk
+	animation = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	_loop_gaits()
+	_damage_meshes = model.find_children("*", "MeshInstance3D", true, false)
+	_create_sword()
+
 func _create_sword() -> void:
 	var binding := BoneAttachment3D.new()
 	binding.bone_name = "Hand.R"
@@ -313,8 +336,6 @@ func _create_sword() -> void:
 	_tip_mark = Marker3D.new()
 	_tip_mark.position.y = 0.875
 	grip.add_child(_tip_mark)
-	_blade = Blade.new()
-	add_child(_blade)
 
 func _shake(duration: float, strength: float) -> void:
 	if not is_instance_valid(target):

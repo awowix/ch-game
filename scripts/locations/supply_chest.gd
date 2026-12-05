@@ -11,6 +11,15 @@ var _lid: Node3D
 
 func _ready() -> void:
 	_piece(self, Vector3(0, 0.27, 0), Vector3(0.82, 0.50, 0.61), Color("#574033"))
+	# Without a body the hero walked through the chest.
+	var body := StaticBody3D.new()
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.86, 0.62, 0.66)
+	collider.shape = box
+	collider.position.y = 0.31
+	body.add_child(collider)
+	add_child(body)
 	_lid = Node3D.new()
 	_lid.position = Vector3(0, 0.52, -0.28)
 	add_child(_lid)

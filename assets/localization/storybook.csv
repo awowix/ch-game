@@ -88,10 +88,10 @@ Ctrl · Выполни уклонение,Ctrl · Dodge,Ctrl · Выполни �
 Иди через северные ворота в поселение воинов,Go through the north gate towards Ironwood,Иди через северные ворота в Железнолесье,Солтүстік қақпадан Теміртоғайға қарай жүр
 ЛКМ · Ударь манекен,LMB · Hit the dummy,ЛКМ · Ударь манекен,Сол жақ батырма · Нысананы соқ
 Победи стражей у алтаря · %d / %d,Defeat the wardens by the altar · %d / %d,Победи стражей у алтаря · %d / %d,Алтарь жанындағы сақшыларды жең · %d / %d
-Respawn у ворот · Checkpoint,Respawn at the gate checkpoint,Respawn у ворот · Checkpoint,Қақпа жанындағы бақылау нүктесінде қайта тірілу
-Respawn во дворе. Выполненные уроки сохранены.,Respawn in the courtyard. Completed lessons are saved.,Respawn во дворе. Выполненные уроки сохранены.,Аулада қайта тірілу. Өткен сабақтар сақталды.
-Respawn · Вернуться к контрольной точке,Return to the checkpoint,Respawn · Вернуться к контрольной точке,Бақылау нүктесіне оралу
-Respawn,Respawn,Respawn,Қайта тірілу
+Respawn у ворот · Checkpoint,Respawn at the gate checkpoint,Возрождение у ворот · Контрольная точка,Қақпа жанындағы бақылау нүктесінде қайта тірілу
+Respawn во дворе. Выполненные уроки сохранены.,Respawn in the courtyard. Completed lessons are saved.,Возрождение во дворе. Выполненные уроки сохранены.,Аулада қайта тірілу. Өткен сабақтар сақталды.
+Respawn · Вернуться к контрольной точке,Return to the checkpoint,Вернуться к контрольной точке,Бақылау нүктесіне оралу
+Respawn,Respawn,Возродиться,Қайта тірілу
 Начать обучение,Begin training,Начать обучение,Жаттығуды бастау
 Вернуться в игру,Back to the game,Вернуться в игру,Ойынға оралу
 Справочник управления · F1,Controls guide · F1,Справочник управления · F1,Басқару нұсқаулығы · F1
@@ -129,7 +129,7 @@ Phase II · Broken King,Phase II · Broken King,Фаза II · Сломанны�
 Магистра Льдинка,Magister Rime,Магистра Льдинка,Мұз магистрі
 Капитан Седой,Captain Grey,Капитан Седой,Капитан Сұр
 Первый осколок · Меч и поддержка воинов,First shard · Sword and warrior support,Первый осколок · Меч и поддержка воинов,Бірінші сынық · Қылыш және жауынгерлердің қолдауы
-Второй осколок · Frost Wave (Q) и поддержка магов,Second shard · Frost Wave (Q) and mage support,Второй осколок · Frost Wave (Q) и поддержка магов,Екінші сынық · Аяз толқыны (Q) және сиқыршылардың қолдауы
+Второй осколок · Frost Wave (Q) и поддержка магов,Second shard · Frost Wave (Q) and mage support,Второй осколок · Ледяная волна (Q) и поддержка магов,Екінші сынық · Аяз толқыны (Q) және сиқыршылардың қолдауы
 Корона восстановлена · Стражи вступили в союз,Crown restored · The wardens join you,Корона восстановлена · Стражи вступили в союз,Тәж қалпына келді · Сақшылар қосылды
 "Подойди, наследник.","Come closer, heir.","Подойди, наследник.","Жақында, мұрагер."
 Кузнец Гвоздь,Nail the Smith,Кузнец Гвоздь,Шеге ұста
@@ -249,3 +249,6 @@ UI_REWARD_WAVE,Frost Wave unlocked. Press Q to cast it.,"Ледяная волн
 UI_REWARD_CROWN,The crown is restored. The wardens join you.,Корона восстановлена. Стражи выступают с тобой.,Тәж қалпына келді. Сақшылар саған қосылды.
 UI_RESPAWN,Return to the checkpoint. Your progress is saved.,Вернись к контрольной точке. Прогресс сохранён.,Бақылау нүктесіне орал. Ілгерілеу сақталды.
 UI_OPEN_MAP,M · World Map,M · Карта мира,M · Әлем картасы
+DEVOURED,The Nutcracker cracked you like a nut. Gather your strength and face him again.,"Щелкунчик расколол тебя, как орешек. Соберись с силами и сразись с ним снова.","Шақпақша сені жаңғақтай шақты. Күш жинап, онымен қайта шайқас."
+FIGHT_AGAIN,Fight again,Сразиться снова,Қайта шайқасу
+NUTCRACKER_DEVOUR_LINE,I crack nuts… and little kings.,Я колю орехи… и маленьких королей.,Мен жаңғақ шағамын… және кішкентай патшаларды.

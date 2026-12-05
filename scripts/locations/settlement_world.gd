@@ -4,6 +4,8 @@ const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const SNOW_SHADER := preload("res://assets/materials/storybook_snow.gdshader")
 const TIMBER_SHADER := preload("res://assets/materials/storybook_timber.gdshader")
 const CrownfallHall := preload("res://scripts/locations/crownfall_hall.gd")
+const CrownfallCastle := preload("res://scripts/locations/crownfall_castle.gd")
+const PlayBounds := preload("res://scripts/locations/play_bounds.gd")
 const TIMBER_HOUSE := preload("res://scenes/locations/medieval_house_ochre.tscn")
 const SLATE_HOUSE := preload("res://scenes/locations/medieval_house_slate.tscn")
 const RUIN_KIT := preload("res://assets/models/forgotten_depths_modules.glb")
@@ -11,6 +13,14 @@ const SPRUCE := preload("res://assets/models/frostwood_spruce.glb")
 const WINTER_FORTRESS := preload("res://assets/models/crownfall_fortress.glb")
 const FIR := preload("res://scenes/locations/fir.tscn")
 const LANTERN := preload("res://scenes/locations/lantern.tscn")
+# frostwood_spruce.glb lost its colours on export: every material is Blender's default 0.8 grey.
+const SPRUCE_COLORS := {
+	"Spruce bark": Color("#4b3527"),
+	"Deep spruce": Color("#1e3a31"),
+	"Spruce tips": Color("#2f5845"),
+	"Powder blue shadow": Color("#a3bccf"),
+	"Fresh snow": Color("#eef4fa"),
+}
 
 var chapter := 1
 var hall: Node3D
@@ -18,6 +28,7 @@ var ruin_meshes: Dictionary[String, Mesh] = {}
 var materials: Dictionary[String, StandardMaterial3D] = {}
 var timber_upright: ShaderMaterial
 var timber_crossbeam: ShaderMaterial
+var _spruce_materials: Dictionary[String, StandardMaterial3D] = {}
 
 func build(map_index: int) -> void:
 	chapter = map_index
@@ -59,7 +70,8 @@ func build(map_index: int) -> void:
 			var fir := _prop(FIR, Vector3(side * (19.4 + (k % 2) * 3.9), 0, 17.0 - k * 10.7))
 			fir.rotation.y = k * 0.8
 		_pylon(Vector3(side * 3.05, 0, 19.0), 2.9)
-		_banner(Vector3(side * 4.4, 2.3, -25.5))
+		if chapter != 4:
+			_banner(Vector3(side * 4.4, 2.3, -25.5))
 	box(Vector3(0, 3.0, 19.0), Vector3(6.7, 0.34, 0.65), "wood", true)
 	if chapter in [1, 3]:
 		wall(Vector3(0, 1.2, -33.0), Vector3(5.3, 2.4, 0.85))
@@ -84,7 +96,25 @@ func build(map_index: int) -> void:
 			hall.name = "CrownfallHall"
 			add_child(hall)
 			hall.build()
+	_enclose()
 	LevelNavigation.build(self, "settlement_%d" % chapter, AABB(Vector3(-18.2,-2,-72 if chapter == 4 else -35), Vector3(36.4,11,94 if chapter == 4 else 57)), chapter == 4)
+
+# Seal the village along the inner faces of its walls, which also keeps the hero off the wall
+# tops. The south gateway of chapters 2 and 4 and the gaps beside the kingdom's palace led
+# onto terrain that ends in a drop off the map.
+func _enclose() -> void:
+	const SIDE := 17.15
+	const SOUTH := 19.6
+	if chapter != 4:
+		PlayBounds.enclose(self, PackedVector2Array([Vector2(-SIDE, SOUTH), Vector2(SIDE, SOUTH), Vector2(SIDE, -32.57), Vector2(-SIDE, -32.57)]))
+		return
+	# The courtyard ends at the palace front (z = -29); the throne hall model is 18.34 m wide.
+	const FRONT := -29.0
+	const HALL := 9.2
+	const APSE := -79.3
+	PlayBounds.enclose(self, PackedVector2Array([
+		Vector2(-SIDE, SOUTH), Vector2(SIDE, SOUTH), Vector2(SIDE, FRONT), Vector2(HALL, FRONT),
+		Vector2(HALL, APSE), Vector2(-HALL, APSE), Vector2(-HALL, FRONT), Vector2(-SIDE, FRONT)]))
 
 func _terrain_height(x: float, z: float) -> float:
 	if chapter == 2:
@@ -249,7 +279,7 @@ func _ruin(module: String, at: Vector3, yaw := 0.0, size := Vector3.ONE, solid :
 	part.scale = size
 	add_child(part, true)
 	if solid:
-		part.create_trimesh_collision()
+		LevelNavigation.solidify(part)
 	return part
 
 func _pylon(at: Vector3, height: float) -> void:
@@ -288,7 +318,8 @@ func _well(at: Vector3) -> void:
 	cylinder.bottom_radius = 0.9
 	cylinder.height = 0.7
 	_mesh(cylinder, at + Vector3.UP * 0.35, "stone")
-	_static_bounds(at + Vector3.UP * 0.34, Vector3(1.55,0.72,1.55))
+	# Up to the roof beam: standing on the rim put the hero's head through the roof.
+	_static_bounds(at + Vector3.UP * 0.96, Vector3(1.55,1.92,1.55))
 	for x in [-0.76, 0.76]:
 		box(at + Vector3(x, 0.99, 0), Vector3(0.1, 1.96, 0.12), "wood")
 	box(at + Vector3.UP * 1.85, Vector3(1.97, 0.16, 1.1), "wood")
@@ -296,6 +327,7 @@ func _well(at: Vector3) -> void:
 func _fire(at: Vector3) -> void:
 	var root := _mesh(TorusMesh.new(), at + Vector3.UP * 0.14, "stone")
 	root.scale = Vector3(0.87, 0.45, 0.87)
+	_static_bounds(at + Vector3.UP * 0.3, Vector3(1.3, 0.6, 1.3))
 	var flame := _mesh(SphereMesh.new(), at + Vector3.UP * 0.29, "fire")
 	flame.scale = Vector3(0.41, 0.63, 0.40)
 	_light(at + Vector3.UP * 0.4, Color("#ffac63"), 4.5)
@@ -392,14 +424,14 @@ func _frostwood() -> void:
 			_prop(LANTERN, Vector3(side * 8.4, 0, at.z + 1.35))
 		for z in [15.2, 0.4, -14.7, -29.2]:
 			var root := Vector3(side * 13.0, _terrain_height(side * 13.0, z), z)
-			var spruce := _prop(SPRUCE, root)
+			var spruce := _spruce(root)
 			spruce.scale = Vector3.ONE * 1.7
 			_solid_trunk(root, 1.7)
 		for i in 20:
 			var z := 22.0 - i * 2.95
 			var x: float = side * rng.randf_range(16.0, 25.6)
 			var root := Vector3(x, _terrain_height(x,z), z)
-			var tree := _prop(SPRUCE, root)
+			var tree := _spruce(root)
 			tree.scale = Vector3.ONE * rng.randf_range(1.15, 1.94)
 			tree.rotation.y = rng.randf_range(0,TAU)
 			_solid_trunk(root, tree.scale.y)
@@ -407,8 +439,9 @@ func _frostwood() -> void:
 				var rock := SphereMesh.new()
 				rock.radial_segments = 6
 				rock.rings = 4
-				_mesh(rock, root + Vector3(0,0.27,1.45), "stone").scale = Vector3(2.9,2.0,1.9)
-				_static_bounds(root + Vector3(0,0.32,1.45), Vector3(1.46,0.98,1.12))
+				var boulder := _mesh(rock, root + Vector3(0,0.27,1.45), "stone")
+				boulder.scale = Vector3(2.9,2.0,1.9)
+				_solid_hull(boulder)
 		for z in [-21.8, -12.5, 3.5]:
 			_crystal(Vector3(side * 4.6,0,z))
 		_ruin("CarvedPier", Vector3(side * 3.9, 0, -23.7), side * 0.13, Vector3(1.1, 1.30, 1.10), true)
@@ -418,6 +451,21 @@ func _frostwood() -> void:
 		_ruin("StoneTile", Vector3(0, -0.21, z), 0.0, Vector3(1.80, 1.0, 1.0))
 	_ruin("InsigniaDisk", Vector3(0, -0.05, -24.25), 0.0, Vector3(1.25, 0.36, 1.25))
 	_altar(Vector3(0, 0, -23.6), "ice")
+
+func _spruce(at: Vector3) -> Node3D:
+	var tree := _prop(SPRUCE, at)
+	for piece: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+		for surface in piece.mesh.get_surface_count():
+			var source := piece.mesh.surface_get_material(surface) as StandardMaterial3D
+			if source == null or not SPRUCE_COLORS.has(source.resource_name):
+				continue
+			if not _spruce_materials.has(source.resource_name):
+				var painted := source.duplicate() as StandardMaterial3D
+				painted.albedo_color = SPRUCE_COLORS[source.resource_name]
+				painted.roughness = 0.9
+				_spruce_materials[source.resource_name] = painted
+			piece.set_surface_override_material(surface, _spruce_materials[source.resource_name])
+	return tree
 
 func _static_bounds(at: Vector3, span: Vector3) -> void:
 	var body := StaticBody3D.new()
@@ -429,13 +477,29 @@ func _static_bounds(at: Vector3, span: Vector3) -> void:
 	body.add_child(collider)
 	add_child(body)
 
+# Convex collision that follows a (non-uniformly scaled) primitive such as a boulder.
+func _solid_hull(view: MeshInstance3D) -> void:
+	var hull := view.mesh.create_convex_shape(true, false) as ConvexPolygonShape3D
+	var points := hull.points
+	for i in points.size():
+		points[i] = view.basis * points[i]
+	hull.points = points
+	var body := StaticBody3D.new()
+	body.position = view.position
+	var collider := CollisionShape3D.new()
+	collider.shape = hull
+	body.add_child(collider)
+	add_child(body)
+
+# Covers the lower branches, not just the trunk: the canopy spreads 1.2-1.4 m (unscaled)
+# from 0.5 m up, and a trunk-sized collider let the hero walk deep inside the tree.
 func _solid_trunk(at: Vector3, scale_factor: float) -> void:
 	var body := StaticBody3D.new()
-	body.position = at + Vector3.UP * 0.6
+	body.position = at + Vector3.UP * 1.2 * scale_factor
 	var collider := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()
-	shape.radius = 0.20 * scale_factor
-	shape.height = 1.3
+	shape.radius = 1.0 * scale_factor
+	shape.height = 2.4 * scale_factor
 	collider.shape = shape
 	body.add_child(collider)
 	add_child(body)
@@ -445,20 +509,22 @@ func _fortress_approach() -> void:
 	fortress.name = "WinterFortress"
 	fortress.scale = Vector3.ONE * 3.4
 	for section: MeshInstance3D in fortress.find_children("*", "MeshInstance3D", true, false):
-		section.create_trimesh_collision()
-		var collision := section.get_child(section.get_child_count() - 1).get_child(0) as CollisionShape3D
-		if collision != null and collision.shape is ConcavePolygonShape3D:
-			collision.shape.backface_collision = true
-	_marker_arch(Vector3(0,0,-26.0), "accent")
+		# The stone mesh is painted with vertex colours, which the glTF import leaves disabled,
+		# so the whole fortress rendered plain white. The snow mesh's vertex colours are black.
+		if String(section.name).begins_with("FortressStone"):
+			for surface in section.mesh.get_surface_count():
+				var source := section.mesh.surface_get_material(surface) as StandardMaterial3D
+				if source != null:
+					var painted := source.duplicate() as StandardMaterial3D
+					painted.vertex_color_use_as_albedo = true
+					section.set_surface_override_material(surface, painted)
+		LevelNavigation.solidify(section)
+	# The palace front: a gatehouse façade with towers that closes the open end of the hall.
+	var castle := CrownfallCastle.new()
+	castle.name = "CrownfallCastle"
+	add_child(castle)
+	castle.build(materials["accent"].albedo_color)
 	box(Vector3(0,-0.14,-27.9), Vector3(18,0.28,3.5), "stone", true)
-	for side in [-1.0, 1.0]:
-		wall(Vector3(side * 12.2, 1.6, -26), Vector3(6.0, 3.2, 0.9))
-		_banner(Vector3(side * 4.4, 3.4, -25.5))
-
-func _marker_arch(at: Vector3, tone: String) -> void:
-	for x in [-5.1, 5.1]:
-		wall(at + Vector3(x, 2.45, 0), Vector3(0.9, 4.9, 0.9))
-	box(at + Vector3.UP * 4.95, Vector3(11.5, 0.5, 0.83), tone)
 
 func _rack(at: Vector3) -> void:
 	box(at + Vector3.UP * 0.45, Vector3(2.8, 0.9, 0.4), "wood")
