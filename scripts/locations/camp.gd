@@ -3,12 +3,13 @@ extends Node3D
 enum Goal { TUTORIAL, GUARDS, RELIC, COMPLETE }
 
 const Progress := preload("res://scripts/locations/camp_progress.gd")
+const FIRST_SHARD := "snow_threshold"
 const Guard := preload("res://scenes/characters/guard.tscn")
 const Dummy := preload("res://scenes/characters/training_dummy.tscn")
 const MOVE_ACTIONS := [&"walk", &"sprint", &"jump", &"dodge"]
 const MOVE_PROMPTS := [
 	"WASD · Пройдись по двору",
-	"Shift + WASD · Пробегись по двору",
+	"Shift · Удерживай для бега вперёд",
 	"Пробел · Прыгни",
 	"Ctrl · Выполни уклонение",
 ]
@@ -34,6 +35,7 @@ var dummy: CharacterBody3D
 var guards: Array[CharacterBody3D] = []
 var guards_left := 0
 var dead := false
+var touching_relic := false
 
 func _ready() -> void:
 	village_spawn = ground.surface_point(player.global_position, 0.06)
@@ -46,7 +48,9 @@ func _ready() -> void:
 	player.landed_hit.connect(_on_landed_hit)
 	hud.respawn_requested.connect(_on_respawn_requested)
 	hud.guide_toggled.connect(_on_guide_toggled)
-	hud.set_health(player.health.current, player.health.maximum)
+	player.set_crown_rank(progress.shards.size())
+	if progress.shards.has(FIRST_SHARD):
+		_hide_shard()
 	if progress.step == Progress.Step.COMPLETE:
 		player.global_position = checkpoint.global_position
 		_open_gate()
@@ -56,12 +60,32 @@ func _ready() -> void:
 		hud.open_guide(true)
 
 func _physics_process(_delta: float) -> void:
-	if goal == Goal.RELIC and not dead and player.global_position.distance_to(relic.global_position) <= 1.65:
-		goal = Goal.COMPLETE
-		player.set_finished()
-		marker.hide()
-		relic.hide()
-		hud.show_result("Осколок короны найден", "Первый осколок вернулся к наследнику.", "Сыграть снова")
+	if goal != Goal.RELIC or dead:
+		touching_relic = false
+		return
+	var near_relic: bool = player.global_position.distance_to(relic.global_position) <= 1.65
+	if near_relic and not touching_relic:
+		_collect_shard()
+	touching_relic = near_relic
+
+func _collect_shard() -> void:
+	if not progress.claim_shard(FIRST_SHARD):
+		hud.show_power_notice("Не удалось сохранить осколок. Подойди к алтарю ещё раз.")
+		return
+	player.set_crown_rank(progress.shards.size())
+	_finish_relic_goal()
+	player.celebrate_crown()
+	hud.show_power_notice("Сила короны · Меч получен · +25 HP · Атака и магия усилены")
+
+func _hide_shard() -> void:
+	relic.get_node("Shard").hide()
+	relic.get_node("AltarGlow").hide()
+
+func _finish_relic_goal() -> void:
+	goal = Goal.COMPLETE
+	marker.hide()
+	_hide_shard()
+	hud.set_objective("Снежный Порог защищён")
 
 func _on_performed(action: StringName) -> void:
 	if goal != Goal.TUTORIAL or progress.step >= MOVE_ACTIONS.size() or MOVE_ACTIONS[progress.step] != action:
@@ -94,7 +118,7 @@ func _show_lesson() -> void:
 		_set_objective(MOVE_PROMPTS[progress.step], $Courtyard.position)
 	elif progress.step == Progress.Step.MELEE:
 		dummy = _spawn_dummy(melee_spot, &"melee", 28)
-		_set_objective("ЛКМ · Ударь манекен мечом", melee_spot.position)
+		_set_objective("ЛКМ · Ударь манекен", melee_spot.position)
 	elif progress.step == Progress.Step.SNOW:
 		dummy = _spawn_dummy(snow_spot, &"snow", 22)
 		_set_objective("ПКМ · Попади по манекену снежным зарядом", snow_spot.position)
@@ -125,6 +149,8 @@ func _on_guard_defeated() -> void:
 	guards_left -= 1
 	if guards_left > 0:
 		_show_guards()
+	elif progress.shards.has(FIRST_SHARD):
+		_finish_relic_goal()
 	else:
 		goal = Goal.RELIC
 		_set_objective("Забери осколок короны у алтаря", relic.position)
@@ -143,9 +169,7 @@ func _on_death() -> void:
 	hud.show_result("Наследник пал", destination, "Respawn")
 
 func _on_respawn_requested() -> void:
-	if goal == Goal.COMPLETE:
-		get_tree().reload_current_scene()
-	elif dead:
+	if dead:
 		for guard in guards:
 			if is_instance_valid(guard):
 				guard.reset_to_home()
@@ -155,7 +179,7 @@ func _on_respawn_requested() -> void:
 		player.respawn_at(village_spawn if goal == Goal.TUTORIAL else checkpoint.global_position)
 
 func _on_guide_toggled(open: bool) -> void:
-	player.set_controls_captured(not open and not dead and goal != Goal.COMPLETE)
+	player.set_controls_captured(not open and not dead)
 	get_tree().paused = open
 	if not open:
 		progress.acknowledge_guide()

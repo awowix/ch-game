@@ -27,6 +27,31 @@ func set_health(current: int, maximum: int) -> void:
 func set_objective(message: String) -> void:
 	objective.text = message
 
+func show_power_notice(message: String) -> void:
+	var screen: Control = $Screen
+	var existing := screen.get_node_or_null("PowerNotice")
+	if existing != null:
+		existing.queue_free()
+	var box := PanelContainer.new()
+	box.name = "PowerNotice"
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := objective.get_parent() as PanelContainer
+	box.add_theme_stylebox_override("panel", style.get_theme_stylebox("panel"))
+	var text := Label.new()
+	text.text = message
+	text.add_theme_color_override("font_color", Color("#f4daa1"))
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(text)
+	screen.add_child(box)
+	box.anchor_left = 0.15
+	box.anchor_right = 0.85
+	box.anchor_top = 0.84
+	box.anchor_bottom = 0.84
+	var fade := box.create_tween()
+	fade.tween_interval(3.1)
+	fade.tween_property(box, "modulate:a", 0.0, 0.45)
+	fade.tween_callback(box.queue_free)
+
 func is_guide_open() -> bool:
 	return guide.visible
 

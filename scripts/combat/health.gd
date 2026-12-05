@@ -17,3 +17,9 @@ func damage(amount: int) -> bool:
 func restore() -> void:
 	current = maximum
 	changed.emit(current, maximum)
+func set_maximum(value: int) -> void:
+	var previous := maximum
+	maximum = maxi(1, value)
+	if current > 0:
+		current = clampi(current + maximum - previous, 1, maximum)
+	changed.emit(current, maximum)

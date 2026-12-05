@@ -251,7 +251,7 @@ mouse_filter = 2
 [node name="Key1" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Shift + WASD"
+text = "Shift"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
 theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
@@ -259,7 +259,7 @@ theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
 [node name="Description1" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Бег по направлению движения"
+text = "Бег вперёд по направлению камеры"
 mouse_filter = 2
 
 [node name="Key2" type="Label" parent="Screen/Guide/Card/Content/Controls"]
@@ -301,7 +301,7 @@ theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
 [node name="Description4" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Удар мечом по противникам перед героем"
+text = "Ближний удар по противникам впереди"
 mouse_filter = 2
 
 [node name="Key5" type="Label" parent="Screen/Guide/Card/Content/Controls"]

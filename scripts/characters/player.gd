@@ -3,28 +3,42 @@ extends CharacterBody3D
 signal performed(action: StringName)
 signal landed_hit(kind: StringName, target: Node3D)
 
+enum Attack { NONE, SWORD, FROST }
+
+const Effects := preload("res://scripts/combat/frost_effects.gd")
 const FrostBolt := preload("res://scenes/combat/frost_bolt.tscn")
 const WALK_SPEED := 4.0
 const RUN_SPEED := 7.0
 const DODGE_DURATION := 0.24
 const GRAVITY := 20.0
+const MELEE_BASE := 28
+const SNOW_BASE := 22
+const HP_PER_SHARD := 25
+const MELEE_PER_SHARD := 12
+const SNOW_PER_SHARD := 10
 const LOOK_SENSITIVITY := 0.0028
 
 @onready var health := $Health
+@onready var base_hp: int = health.maximum
 @onready var visual: Node3D = $Visual
 @onready var orbit: Node3D = $CameraYaw
 @onready var pitch: Node3D = $CameraYaw/Pitch
 @onready var spring_arm: SpringArm3D = $CameraYaw/Pitch/SpringArm
 @onready var camera: Camera3D = $CameraYaw/Pitch/SpringArm/Camera3D
-@onready var slash: MeshInstance3D = $Visual/Slash
 @onready var warrior := $Visual/Warrior
 
 var active := true
+var crown_rank := 0
+var _pending_attack := Attack.NONE
+var _contact_delay := 0.0
+var _contact_remaining := 0.0
 var controls_captured := false
 var dodge_time := 0.0
 var dodge_cooldown := 0.0
 var attack_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
+var sprint_yaw := 0.0
+var was_sprinting := false
 var capture_click_consumed := false
 
 func _ready() -> void:
@@ -37,6 +51,8 @@ func _ready() -> void:
 func set_controls_captured(captured: bool) -> void:
 	controls_captured = captured
 	capture_click_consumed = captured
+	if not captured:
+		was_sprinting = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
 func _notification(what: int) -> void:
@@ -67,7 +83,15 @@ func _physics_process(delta: float) -> void:
 	var axes := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back") if captured else Vector2.ZERO
 	var direction := orbit.transform.basis * Vector3(axes.x, 0, axes.y)
 	var grounded := is_on_floor()
-	var sprinting := captured and Input.is_action_pressed("sprint")
+	var sprinting := captured and Input.is_action_pressed(&"sprint")
+	if sprinting:
+		var camera_yaw := orbit.rotation.y
+		if not was_sprinting:
+			sprint_yaw = camera_yaw
+		else:
+			sprint_yaw = lerp_angle(sprint_yaw, camera_yaw, 1.0 - exp(-13.0 * delta))
+		direction = Vector3.FORWARD.rotated(Vector3.UP, sprint_yaw)
+	was_sprinting = sprinting
 	if not grounded:
 		velocity.y -= GRAVITY * delta
 	if captured and grounded and Input.is_action_just_pressed("dodge") and dodge_cooldown == 0.0:
@@ -75,17 +99,19 @@ func _physics_process(delta: float) -> void:
 		face(dodge_direction)
 		dodge_time = DODGE_DURATION
 		dodge_cooldown = 0.72
+		_cancel_attack()
 		warrior.play_action(&"Dodge")
 		performed.emit(&"dodge")
 	elif captured and grounded and Input.is_action_just_pressed("jump") and dodge_time == 0.0:
 		velocity.y = 6.4
-		warrior.play_action(&"Jump")
+		if _pending_attack == Attack.NONE:
+			warrior.play_action(&"Jump")
 		performed.emit(&"jump")
 
 	var desired := direction * (RUN_SPEED if sprinting else WALK_SPEED)
 	if dodge_time > 0.0:
 		desired = dodge_direction * 11.0
-	elif not direction.is_zero_approx():
+	elif _pending_attack == Attack.NONE and not direction.is_zero_approx():
 		face(direction)
 	velocity.x = desired.x
 	velocity.z = desired.z
@@ -93,6 +119,7 @@ func _physics_process(delta: float) -> void:
 	var speed := Vector2(get_real_velocity().x, get_real_velocity().z).length()
 	if grounded and speed > 0.8 and dodge_time == 0.0:
 		performed.emit(&"sprint" if sprinting else &"walk")
+	_advance_attack(delta)
 	if captured and not capture_click_consumed and dodge_time == 0.0 and attack_cooldown == 0.0:
 		if Input.is_action_just_pressed("melee"):
 			if direction.is_zero_approx():
@@ -104,6 +131,11 @@ func _physics_process(delta: float) -> void:
 	capture_click_consumed = false
 	warrior.update_locomotion(delta, speed, is_on_floor(), sprinting)
 
+func set_crown_rank(rank: int) -> void:
+	crown_rank = maxi(0, rank)
+	health.set_maximum(base_hp + HP_PER_SHARD * crown_rank)
+	warrior.set_sword_visible(crown_rank > 0)
+
 func face(direction: Vector3) -> void:
 	visual.rotation.y = atan2(-direction.x, -direction.z)
 
@@ -111,7 +143,7 @@ func receive_hit(amount: int, _slow: float = 0.0) -> bool:
 	if not active or dodge_time > 0.0:
 		return false
 	var applied: bool = health.damage(amount)
-	if applied and active:
+	if applied and active and _pending_attack == Attack.NONE:
 		warrior.play_action(&"Hit")
 	return applied
 
@@ -119,6 +151,7 @@ func set_finished() -> void:
 	active = false
 	velocity = Vector3.ZERO
 	set_controls_captured(false)
+	_cancel_attack()
 	warrior.reset_to_idle()
 
 func _on_depleted() -> void:
@@ -134,7 +167,7 @@ func respawn_at(point: Vector3) -> void:
 	dodge_time = 0.0
 	dodge_cooldown = 0.0
 	attack_cooldown = 0.0
-	slash.hide()
+	_cancel_attack()
 	velocity = Vector3.ZERO
 	health.restore()
 	warrior.reset_to_idle()
@@ -142,32 +175,84 @@ func respawn_at(point: Vector3) -> void:
 	set_controls_captured(true)
 
 func _melee() -> void:
-	attack_cooldown = 0.42
-	warrior.play_action(&"SwordAttack")
+	if crown_rank == 0:
+		attack_cooldown = 0.42
+		warrior.play_action(&"SwordAttack")
+		_hit_melee_targets()
+		return
+	attack_cooldown = 0.56
+	_begin_attack(Attack.SWORD, &"SwordSlash")
+
+func _cast_snow() -> void:
+	attack_cooldown = 0.72
+	_begin_attack(Attack.FROST, &"FrostCast")
+	warrior.begin_charge(crown_rank > 0)
+
+func _begin_attack(kind: Attack, clip: StringName) -> void:
+	_pending_attack = kind
+	_contact_delay = warrior.contact_time(clip)
+	_contact_remaining = _contact_delay
+	warrior.play_action(clip)
+
+func _advance_attack(delta: float) -> void:
+	if _pending_attack == Attack.NONE:
+		return
+	var previous := _contact_remaining
+	_contact_remaining -= delta
+	if _pending_attack == Attack.SWORD:
+		if previous > 0.11 and _contact_remaining <= 0.11:
+			warrior.start_blade_trail()
+	else:
+		warrior.update_charge(clampf(1.0 - _contact_remaining / _contact_delay, 0.0, 1.0), crown_rank > 0)
+	if _contact_remaining > 0.0:
+		return
+	var resolved := _pending_attack
+	_pending_attack = Attack.NONE
+	if resolved == Attack.SWORD:
+		_hit_melee_targets()
+	else:
+		_release_snow()
+
+func _cancel_attack() -> void:
+	_pending_attack = Attack.NONE
+	warrior.cancel_effects()
+
+func _hit_melee_targets() -> void:
 	var forward := -visual.global_basis.z
+	var reach := 2.7 if crown_rank > 0 else 2.5
 	for node in get_tree().get_nodes_in_group("opponents"):
 		var target := node as Node3D
 		var offset := target.global_position - global_position
 		var flat := Vector3(offset.x, 0, offset.z)
-		if absf(offset.y) > 1.2 or flat.length_squared() > 2.5 * 2.5:
+		if absf(offset.y) > 1.2 or flat.length_squared() > reach * reach:
 			continue
 		if not flat.is_zero_approx() and forward.dot(flat.normalized()) < 0.24:
 			continue
 		var eye := global_position + Vector3.UP * 0.75
 		var query := PhysicsRayQueryParameters3D.create(eye, eye + offset, 1)
-		if get_world_3d().direct_space_state.intersect_ray(query).is_empty() and target.receive_hit(28, 0.0, &"melee"):
+		if get_world_3d().direct_space_state.intersect_ray(query).is_empty() and target.receive_hit(MELEE_BASE + MELEE_PER_SHARD * crown_rank, 0.0, &"melee"):
 			landed_hit.emit(&"melee", target)
-	slash.show()
-	slash.rotation.y = 0.95
-	var swing := create_tween()
-	swing.tween_property(slash, "rotation:y", -0.95, 0.19)
-	swing.tween_callback(slash.hide)
 
-func _cast_snow() -> void:
-	attack_cooldown = 0.67
-	warrior.play_action(&"MagicCast")
+func _release_snow() -> void:
+	var hand: Vector3 = warrior.palm.global_position
+	warrior.end_charge()
+	var strength := 1.0 + 0.38 * minf(crown_rank, 3)
+	var chest := global_position + Vector3.UP * 1.0
+	var cover := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(chest, hand, 1))
+	if not cover.is_empty():
+		Effects.burst(get_parent(), cover.position, strength, Effects.ICE, cover.normal)
+		return
+	var forward := -visual.global_basis.z
+	var aim_point := global_position + forward * 14.0 + Vector3.UP * 0.93
 	var bolt := FrostBolt.instantiate()
-	bolt.direction = -visual.global_basis.z
+	bolt.position = get_parent().to_local(hand)
+	bolt.direction = (aim_point - hand).normalized()
 	bolt.source = self
+	bolt.damage = SNOW_BASE + SNOW_PER_SHARD * crown_rank
+	bolt.slow_duration = 2.0 + 0.9 * crown_rank
+	bolt.strength = strength
 	get_parent().add_child(bolt)
-	bolt.global_position = global_position + Vector3.UP * 0.81
+	Effects.burst(get_parent(), hand, 0.65 * strength, Effects.ICE, forward)
+
+func celebrate_crown() -> void:
+	Effects.burst(get_parent(), global_position + Vector3.UP * 0.27, 1.7, Effects.CROWN)

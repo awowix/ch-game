@@ -1,25 +1,48 @@
 extends Node3D
 
-const CLIPS := [&"Idle", &"Walk", &"Run", &"Jump", &"Dodge", &"SwordAttack", &"MagicCast", &"Hit", &"Death"]
+const BATTLE := preload("res://assets/animations/warrior_combat.tres")
+const SWORD := preload("res://assets/models/threshold_sword.glb")
+const Effects := preload("res://scripts/combat/frost_effects.gd")
+const BladeRibbon := preload("res://scripts/combat/blade_ribbon.gd")
+const CLIPS := [&"Idle", &"Walk", &"Run", &"Jump", &"Dodge", &"SwordAttack", &"Hit", &"Death"]
 const WALK_CLIP_SPEED := 2.1
 const RUN_CLIP_SPEED := 4.6
 
+@export var carries_sword := false
 @onready var animation: AnimationPlayer = find_child("AnimationPlayer", true, false) as AnimationPlayer
+@onready var skeleton: Skeleton3D = find_child("Skeleton3D", true, false) as Skeleton3D
 
 var animation_tree: AnimationTree
 var playback: AnimationNodeStateMachinePlayback
+var weapon: Node3D
+var palm: Marker3D
+var _blade_base: Marker3D
+var _blade_tip: Marker3D
+var _ribbon: BladeRibbon
+var _charge: Node3D
+var _charge_core: MeshInstance3D
+var _charge_light: OmniLight3D
+var _charge_particles: GPUParticles3D
+var _charge_ring: MeshInstance3D
+var _orbiting_ice: Array[MeshInstance3D] = []
 var _requested := &"Idle"
 var _action_time := 0.0
 
 func _ready() -> void:
+	_install_battle_library()
 	var states := AnimationNodeStateMachine.new()
-	for name_in_clip: StringName in CLIPS:
-		var clip := animation.get_animation(name_in_clip)
-		var move_loop: bool = name_in_clip in [&"Walk", &"Run"]
-		clip.loop_mode = Animation.LOOP_LINEAR if move_loop or name_in_clip == &"Idle" else Animation.LOOP_NONE
-		states.add_node(name_in_clip, _clip_node(name_in_clip, move_loop))
-	for from in CLIPS:
-		for to in CLIPS:
+	var clips: Array[StringName] = []
+	for state_name: StringName in CLIPS:
+		if animation.has_animation(state_name):
+			clips.append(state_name)
+	clips.append_array([&"GuardStrike"] if carries_sword else [&"SwordSlash", &"FrostCast"])
+	for state_name: StringName in clips:
+		var clip := animation.get_animation(_animation_name(state_name))
+		var gait: bool = state_name in [&"Walk", &"Run"]
+		clip.loop_mode = Animation.LOOP_LINEAR if gait or state_name == &"Idle" else Animation.LOOP_NONE
+		states.add_node(state_name, _clip_node(state_name, gait or state_name == &"GuardStrike"))
+	for from: StringName in clips:
+		for to: StringName in clips:
 			if from == to:
 				continue
 			var transition := AnimationNodeStateMachineTransition.new()
@@ -29,17 +52,36 @@ func _ready() -> void:
 
 	animation_tree = AnimationTree.new()
 	animation_tree.name = "AnimationTree"
+	animation_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	animation_tree.process_physics_priority = -5
 	add_child(animation_tree)
 	animation_tree.tree_root = states
 	animation_tree.anim_player = animation_tree.get_path_to(animation)
 	animation_tree.root_node = animation_tree.get_path_to(animation.get_node(animation.root_node))
 	playback = animation_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
 	animation_tree.active = true
+	_mount_gear()
 	reset_to_idle()
+
+func _install_battle_library() -> void:
+	var library := AnimationLibrary.new()
+	var path := animation.get_node(animation.root_node).get_path_to(skeleton)
+	for clip_name in BATTLE.get_animation_list():
+		if (clip_name == "GuardStrike") != carries_sword:
+			continue
+		var clip := BATTLE.get_animation(clip_name).duplicate() as Animation
+		for index in clip.get_track_count():
+			var bone := clip.track_get_path(index).get_concatenated_subnames()
+			clip.track_set_path(index, NodePath("%s:%s" % [path, bone]))
+		library.add_animation(clip_name, clip)
+	animation.add_animation_library(&"battle", library)
+
+func _animation_name(state_name: StringName) -> StringName:
+	return StringName("battle/" + state_name) if BATTLE.has_animation(state_name) else state_name
 
 func _clip_node(clip_name: StringName, adjustable: bool) -> AnimationNode:
 	var clip := AnimationNodeAnimation.new()
-	clip.animation = clip_name
+	clip.animation = _animation_name(clip_name)
 	if not adjustable:
 		return clip
 	var blend := AnimationNodeBlendTree.new()
@@ -64,8 +106,13 @@ func update_locomotion(delta: float, speed: float, grounded: bool, sprinting: bo
 		animation_tree.set("parameters/Walk/Speed/scale", clampf(speed / WALK_CLIP_SPEED, 0.25, 2.0))
 		_travel(&"Walk")
 
-func play_action(clip_name: StringName) -> void:
-	_action_time = animation.get_animation(clip_name).length
+func contact_time(clip_name: StringName) -> float:
+	return animation.get_animation(_animation_name(clip_name)).get_marker_time(&"contact")
+
+func play_action(clip_name: StringName, time_scale := 1.0) -> void:
+	_action_time = animation.get_animation(_animation_name(clip_name)).length / time_scale
+	if clip_name == &"GuardStrike":
+		animation_tree.set("parameters/GuardStrike/Speed/scale", time_scale)
 	if clip_name == _requested:
 		playback.start(clip_name)
 	else:
@@ -76,8 +123,103 @@ func reset_to_idle() -> void:
 	_requested = &"Idle"
 	playback.start(_requested)
 	animation_tree.advance(0.0)
+	cancel_effects()
 
 func _travel(clip_name: StringName) -> void:
 	if _requested != clip_name:
 		_requested = clip_name
 		playback.travel(clip_name)
+
+func _attachment(node_name: String, bone: String) -> BoneAttachment3D:
+	var point := BoneAttachment3D.new()
+	point.name = node_name
+	point.bone_name = bone
+	skeleton.add_child(point)
+	return point
+
+func _mount_gear() -> void:
+	var right := _attachment("SwordHand", "Hand.R")
+	weapon = Node3D.new()
+	weapon.name = "Sword"
+	right.add_child(weapon)
+	weapon.position = Vector3(-0.015, 0.071, -0.005)
+	weapon.quaternion = Quaternion(Vector3.UP, Vector3(-0.52, 0.79, 0.33).normalized())
+	var sword_mesh := SWORD.instantiate() as Node3D
+	# The Blender export points along -Z. The grip and ribbon use +Y.
+	sword_mesh.rotation.x = PI * 0.5
+	weapon.add_child(sword_mesh)
+	weapon.visible = carries_sword
+	_blade_base = Marker3D.new()
+	_blade_base.position = Vector3(0, 0.13, 0)
+	weapon.add_child(_blade_base)
+	_blade_tip = Marker3D.new()
+	_blade_tip.position = Vector3(0, 0.875, 0)
+	weapon.add_child(_blade_tip)
+	_ribbon = BladeRibbon.new()
+	_ribbon.name = "BladeRibbon"
+	add_child(_ribbon)
+
+	var left := _attachment("CastingHand", "Hand.L")
+	palm = Marker3D.new()
+	palm.name = "Palm"
+	left.add_child(palm)
+	palm.position = Vector3(0.0, 0.085, -0.032)
+
+func set_sword_visible(equipped: bool) -> void:
+	weapon.visible = equipped
+
+func start_blade_trail() -> void:
+	if weapon.visible:
+		_ribbon.begin(_blade_base, _blade_tip)
+
+func begin_charge(powered: bool) -> void:
+	if _charge == null:
+		_charge = Node3D.new()
+		_charge.name = "IceCharge"
+		palm.add_child(_charge)
+		_charge_core = Effects.crystal(Effects.ICE, 1.2)
+		_charge.add_child(_charge_core)
+		_charge_ring = Effects.halo()
+		_charge.add_child(_charge_ring)
+		for index in 3:
+			var flake := Effects.crystal(Color("#caedff") if index == 0 else Effects.ICE, 1.1)
+			_orbiting_ice.append(flake)
+			_charge.add_child(flake)
+		_charge_particles = Effects.particles(17, 0.38, Effects.ICE, 0.65, 0.13, 0.042)
+		_charge.add_child(_charge_particles)
+		_charge_light = OmniLight3D.new()
+		_charge_light.light_color = Color("#7cceff")
+		_charge_light.omni_range = 2.6
+		_charge.add_child(_charge_light)
+	_charge_particles.amount = 25 if powered else 17
+	_charge.show()
+	_charge_particles.restart()
+	_charge_particles.emitting = true
+	update_charge(0.0, powered)
+
+func update_charge(fraction: float, powered: bool) -> void:
+	if is_instance_valid(_charge) and _charge.visible:
+		var boost := 1.32 if powered else 1.0
+		_charge_core.scale = Vector3.ONE * lerpf(0.12, 0.29, fraction) * boost
+		_charge_core.rotation.y = TAU * fraction
+		_charge_light.light_energy = lerpf(0.42, 1.9, fraction) * boost
+		_charge_light.omni_range = 2.6 * boost
+		var radius := lerpf(0.13, 0.24, fraction) * boost
+		_charge_ring.scale = Vector3.ONE * radius
+		_charge_ring.rotation = Vector3(0.68, fraction * 4.0, 0.36)
+		for index in _orbiting_ice.size():
+			var angle := TAU * (fraction * 1.12 + float(index) / _orbiting_ice.size())
+			var crystal := _orbiting_ice[index]
+			crystal.position = Vector3(cos(angle), sin(angle * 2.0) * 0.46, sin(angle)) * radius
+			crystal.rotation.z = angle
+			crystal.scale = Vector3.ONE * lerpf(0.043, 0.086, fraction) * boost
+
+func end_charge() -> void:
+	if is_instance_valid(_charge):
+		_charge_particles.emitting = false
+		_charge.hide()
+
+func cancel_effects() -> void:
+	end_charge()
+	if is_instance_valid(_ribbon):
+		_ribbon.clear()

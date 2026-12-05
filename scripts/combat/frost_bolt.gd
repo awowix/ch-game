@@ -1,26 +1,43 @@
 extends Node3D
 
+const Effects := preload("res://scripts/combat/frost_effects.gd")
 const SPEED := 18.0
+
 var direction := Vector3.FORWARD
 var source: CharacterBody3D
 var lifetime := 1.35
+var damage := 22
+var slow_duration := 2.0
+var strength := 1.0
+var _crystal: MeshInstance3D
+
+func _ready() -> void:
+	look_at(global_position + direction, Vector3.UP)
+	_crystal = Effects.crystal(Effects.ICE, strength)
+	_crystal.rotation.x = PI * 0.5
+	_crystal.scale = Vector3(0.26, 0.51, 0.26) * strength
+	add_child(_crystal)
+	var trail := Effects.particles(int(23 * strength), 0.26, Effects.ICE, 0.55, 0.13 * strength, 0.061 * strength)
+	add_child(trail)
+	trail.emitting = true
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(source) or not source.active:
 		queue_free()
 		return
-	var destination := global_position + direction * SPEED * delta
+	var destination := global_position + direction * SPEED * minf(strength, 1.25) * delta
 	var query := PhysicsRayQueryParameters3D.create(global_position, destination, 5)
 	query.hit_from_inside = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		var target := hit.collider as Node3D
-		if target != null and target.has_method("receive_hit") and target.receive_hit(22, 2.0, &"snow"):
+		if target != null and target.has_method("receive_hit") and target.receive_hit(damage, slow_duration, &"snow"):
 			source.landed_hit.emit(&"snow", target)
+		Effects.burst(get_parent(), hit.position, strength, Effects.ICE, hit.normal)
 		queue_free()
 		return
 	global_position = destination
+	_crystal.rotate_object_local(Vector3.UP, delta * 9.0)
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()
-

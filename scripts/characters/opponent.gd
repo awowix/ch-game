@@ -4,6 +4,9 @@ enum State { IDLE, CHASE, WINDUP, RECOVER, RETURN, DEAD }
 
 signal defeated
 
+const Effects := preload("res://scripts/combat/frost_effects.gd")
+const WINDUP_DURATION := 0.58
+
 @export var training_target := false
 @export var detection_range := 10.0
 @export var leash_range := 16.0
@@ -13,10 +16,8 @@ signal defeated
 @onready var status: Label3D = $Status
 @onready var strike_warning: MeshInstance3D = $StrikeWarning
 @onready var home := global_position
-@onready var left_leg := visual.get_node_or_null("Leg0") as Node3D
-@onready var right_leg := visual.get_node_or_null("Leg2") as Node3D
-@onready var left_arm := visual.get_node_or_null("Arm0") as Node3D
-@onready var right_arm := visual.get_node_or_null("Arm2") as Node3D
+@onready var warrior := visual.get_node_or_null("Warrior")
+@onready var frost_meshes := visual.find_children("*", "MeshInstance3D", true, false)
 
 var required_hit: StringName
 var target: CharacterBody3D
@@ -24,7 +25,7 @@ var state := State.IDLE
 var timer := 0.0
 var frost_time := 0.0
 var hit_flash := 0.0
-var gait := 0.0
+var _coated := false
 
 func _ready() -> void:
 	add_to_group("opponents")
@@ -37,6 +38,7 @@ func _physics_process(delta: float) -> void:
 		return
 	frost_time = maxf(frost_time - delta, 0.0)
 	_update_status_color(delta)
+	_refresh_frost_effect()
 	if training_target:
 		return
 	var to_target := Vector3.ZERO
@@ -55,11 +57,15 @@ func _physics_process(delta: float) -> void:
 				state = State.RETURN
 			elif can_see and distance < 1.65 and absf(to_target.y) < 1.15:
 				state = State.WINDUP
-				timer = 0.58
+				timer = WINDUP_DURATION
+				warrior.play_action(&"GuardStrike", warrior.contact_time(&"GuardStrike") / WINDUP_DURATION)
 			else:
 				desired = flat.normalized() * (1.25 if frost_time > 0.0 else 3.25)
 		State.WINDUP:
+			var previous := timer
 			timer -= delta
+			if previous > 0.12 and timer <= 0.12:
+				warrior.start_blade_trail()
 			if timer <= 0.0:
 				if can_see and distance < 1.9 and absf(to_target.y) < 1.15:
 					target.receive_hit(18)
@@ -85,15 +91,9 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 20.0 * delta
 	move_and_slide()
-	gait += delta * 11.0
-	var step := sin(gait) if not desired.is_zero_approx() else 0.0
-	visual.position.y = absf(step) * 0.09
-	left_leg.rotation.x = step * 0.5
-	right_leg.rotation.x = -step * 0.5
-	left_arm.rotation.x = -step * 0.34 if state != State.WINDUP else -0.8
-	right_arm.rotation.x = step * 0.34
+	var speed := Vector2(get_real_velocity().x, get_real_velocity().z).length()
+	warrior.update_locomotion(delta, speed, is_on_floor(), state == State.CHASE and frost_time == 0.0)
 	strike_warning.visible = state == State.WINDUP
-	visual.rotation.x = -0.22 if state == State.WINDUP else 0.0
 
 func receive_hit(amount: int, slow: float, kind: StringName = &"") -> bool:
 	if training_target and required_hit != kind:
@@ -104,7 +104,11 @@ func receive_hit(amount: int, slow: float, kind: StringName = &"") -> bool:
 		state = State.CHASE
 	hit_flash = 0.18
 	frost_time = maxf(frost_time, slow)
-	return health.damage(amount)
+	var applied: bool = health.damage(amount)
+	if applied and warrior != null and state != State.WINDUP and state != State.DEAD:
+		warrior.play_action(&"Hit")
+	_refresh_frost_effect()
+	return applied
 
 func _clear_path(offset: Vector3) -> bool:
 	var eye := global_position + Vector3.UP * 0.8
@@ -123,6 +127,14 @@ func _update_status_color(delta: float) -> void:
 	else:
 		status.modulate = Color("#f0f5ff")
 
+func _refresh_frost_effect() -> void:
+	var frozen := frost_time > 0.0 and state != State.DEAD
+	if frozen == _coated:
+		return
+	_coated = frozen
+	for faded_mesh: MeshInstance3D in frost_meshes:
+		faded_mesh.material_overlay = Effects.coat() if frozen else null
+
 func _die() -> void:
 	state = State.DEAD
 	remove_from_group("opponents")
@@ -131,11 +143,19 @@ func _die() -> void:
 	status.hide()
 	strike_warning.hide()
 	defeated.emit()
-	var fall := create_tween()
-	fall.tween_property(visual, "rotation:z", -1.43, 0.26)
-	fall.tween_interval(0.45)
-	fall.tween_property(visual, "scale", Vector3.ZERO, 0.25)
-	fall.tween_callback(queue_free)
+	_refresh_frost_effect()
+	if warrior != null:
+		warrior.cancel_effects()
+		warrior.play_action(&"Death")
+		var wait := create_tween()
+		wait.tween_interval(1.16)
+		wait.tween_callback(queue_free)
+	else:
+		var fall := create_tween()
+		fall.tween_property(visual, "rotation:z", -1.43, 0.26)
+		fall.tween_interval(0.45)
+		fall.tween_property(visual, "scale", Vector3.ZERO, 0.25)
+		fall.tween_callback(queue_free)
 func reset_to_home() -> void:
 	if state == State.DEAD:
 		return
@@ -146,6 +166,7 @@ func reset_to_home() -> void:
 	frost_time = 0.0
 	hit_flash = 0.0
 	state = State.IDLE
-	visual.position.y = 0.0
-	visual.rotation.x = 0.0
+	_refresh_frost_effect()
+	if warrior != null:
+		warrior.reset_to_idle()
 	strike_warning.hide()
