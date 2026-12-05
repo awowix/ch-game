@@ -45,7 +45,7 @@ func _ready() -> void:
 	overlay.chapter = edge
 	add_child(overlay)
 	player.health.changed.connect(hud.set_health)
-	player.health.depleted.connect(func() -> void: hud.show_result("DEFEAT", "Respawn · Вернуться к контрольной точке", "Respawn"))
+	player.health.depleted.connect(func() -> void: hud.show_result("DEFEAT", "UI_RESPAWN", "Respawn"))
 	hud.respawn_requested.connect(_respawn)
 	hud.guide_toggled.connect(func(open: bool) -> void:
 		player.set_controls_captured(not open)
@@ -72,7 +72,7 @@ func _ready() -> void:
 		if _patrol.ranged:
 			_patrol.get_node("Visual/Warrior").carries_sword = false
 		_patrol.get_node("Health").maximum = 44 + edge * 4
-		_patrol.defeated.connect(func() -> void: Journey.progress.collect("patrol_%d" % edge, "", 0))
+		_patrol.defeated.connect(func() -> void: Journey.progress.collect("patrol_%d" % edge, ""))
 		add_child(_patrol)
 	for i in Journey.progress.shards.size():
 		var resident := Resident.new()
@@ -212,7 +212,7 @@ func _toy() -> void:
 		var ear := _rock(toy.position + Vector3(side * 0.13, 0.15, 0.17), Vector3(0.13, 0.16, 0.09), _toy_material())
 		ear.reparent(toy)
 	Interaction.register(toy, "LOST_TOY", func() -> void:
-		if Journey.progress.collect("lost_toy", "", 0):
+		if Journey.progress.collect("lost_toy", ""):
 			toy.hide()
 			hud.show_power_notice("TOY_FOUND"), Callable(), 2.4)
 

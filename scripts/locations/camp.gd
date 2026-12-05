@@ -4,16 +4,18 @@ enum Goal { TUTORIAL, GUARDS, COMPLETE }
 
 const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Progress := preload("res://scripts/locations/camp_progress.gd")
+const Interaction := preload("res://scripts/locations/interaction.gd")
 const Overlay := preload("res://scripts/ui/journey_overlay.gd")
 const Guard := preload("res://scenes/characters/guard.tscn")
 const Dummy := preload("res://scenes/characters/training_dummy.tscn")
-const MOVE_ACTIONS := [&"walk", &"sprint", &"jump", &"dodge"]
-const MOVE_PROMPTS := [
-	"WASD · Пройдись по двору",
-	"Shift · Удерживай для бега вперёд",
-	"Пробел · Прыгни",
-	"Ctrl · Выполни уклонение",
-]
+const PRACTICE := {
+	Progress.Step.WALK: [&"walk", "TUTOR_WALK", "WASD"],
+	Progress.Step.LOOK: [&"look", "TUTOR_LOOK", "RMB"],
+	Progress.Step.SPRINT: [&"sprint", "TUTOR_SPRINT", "Shift"],
+	Progress.Step.JUMP: [&"jump", "TUTOR_JUMP", "Space"],
+	Progress.Step.DODGE: [&"dodge", "TUTOR_DODGE", "Ctrl"],
+	Progress.Step.SELECT: [&"select_magic", "TUTOR_SELECT", "WheelDown"],
+}
 
 @onready var player := $Player
 @onready var hud := $HUD
@@ -34,6 +36,7 @@ var overlay: CanvasLayer
 var goal := Goal.TUTORIAL
 var distance_in_lesson := 0.0
 var dummy: CharacterBody3D
+var practice_entry: Node3D
 var guards: Array[CharacterBody3D] = []
 var guards_left := 0
 var dead := false
@@ -67,20 +70,20 @@ func _ready() -> void:
 	else:
 		_show_lesson()
 	Journey.restore_player(player)
-	if not progress.guide_seen:
-		hud.open_guide(true)
 
 func _finish_training() -> void:
 	goal = Goal.COMPLETE
-	progress.set_stage(0, 3)
-	hud.set_objective("M · " + tr("WORLD_MAP"))
+	if progress.story[0] < 3 and progress.set_stage(0, 3, player.health.maximum):
+		player.health.restore()
+	hud.clear_lesson()
+	hud.set_objective("UI_OPEN_MAP")
 	marker.hide()
 	overlay.set_destination(Vector3.ZERO, false)
 
 func _on_performed(action: StringName) -> void:
-	if goal != Goal.TUTORIAL or progress.step >= MOVE_ACTIONS.size() or MOVE_ACTIONS[progress.step] != action:
+	if goal != Goal.TUTORIAL or not PRACTICE.has(progress.step) or PRACTICE[progress.step][0] != action:
 		return
-	if progress.step <= Progress.Step.SPRINT:
+	if progress.step in [Progress.Step.WALK, Progress.Step.SPRINT]:
 		var displacement: Vector3 = player.get_position_delta()
 		distance_in_lesson += Vector2(displacement.x, displacement.z).length()
 		var required_distance := 1.6 if progress.step == Progress.Step.WALK else 2.5
@@ -98,6 +101,7 @@ func _advance_lesson() -> void:
 	distance_in_lesson = 0.0
 	progress.advance()
 	if progress.step == Progress.Step.COMPLETE:
+		hud.clear_lesson()
 		dummy = null
 		if progress.story[0] >= 3:
 			gate.queue_free()
@@ -109,14 +113,29 @@ func _advance_lesson() -> void:
 		_show_lesson()
 
 func _show_lesson() -> void:
-	if progress.step < MOVE_PROMPTS.size():
-		_set_objective(MOVE_PROMPTS[progress.step], $Courtyard.position)
-	elif progress.step == Progress.Step.MELEE:
-		dummy = _spawn_dummy(melee_spot, &"melee", 28)
-		_set_objective("MELEE_LESSON", melee_spot.position)
-	elif progress.step == Progress.Step.SNOW:
-		dummy = _spawn_dummy(snow_spot, &"snow", 22)
-		_set_objective("COLDEL_LESSON", snow_spot.position)
+	match progress.step:
+		Progress.Step.MELEE:
+			dummy = _spawn_dummy(melee_spot, &"melee", 28)
+			_practice("TUTOR_MELEE", "LMB", melee_spot.position)
+		Progress.Step.SNOW:
+			player.magic_selected = true
+			dummy = _spawn_dummy(snow_spot, &"snow", 22)
+			_practice("TUTOR_SNOW", "LMB", snow_spot.position)
+		Progress.Step.INTERACT:
+			practice_entry = Interaction.register(snow_spot, "TUTOR_MARKER", _finish_interaction)
+			_practice("TUTOR_INTERACT", "E", snow_spot.position)
+		_:
+			var lesson: Array = PRACTICE[progress.step]
+			_practice(lesson[1], lesson[2], $Courtyard.position)
+
+func _practice(text: String, key: String, point: Vector3) -> void:
+	_set_objective(text, point)
+	hud.set_lesson(key, progress.step + 1, Progress.Step.COMPLETE)
+
+func _finish_interaction() -> void:
+	if progress.step == Progress.Step.INTERACT:
+		practice_entry.queue_free()
+		_advance_lesson()
 
 func _spawn_dummy(spot: Marker3D, kind: StringName, hit_points: int) -> CharacterBody3D:
 	var opponent := Dummy.instantiate() as CharacterBody3D
@@ -158,8 +177,7 @@ func _set_objective(message: String, point: Vector3) -> void:
 
 func _on_death() -> void:
 	dead = true
-	var destination := "Respawn у ворот · Checkpoint" if goal != Goal.TUTORIAL else "Respawn во дворе. Выполненные уроки сохранены."
-	hud.show_result("DEFEAT", destination, "Respawn")
+	hud.show_result("DEFEAT", "UI_RESPAWN", "Respawn")
 
 func _on_respawn_requested() -> void:
 	if dead:

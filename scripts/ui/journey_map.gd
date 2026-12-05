@@ -1,5 +1,7 @@
 extends Control
 
+const Storybook := preload("res://scripts/ui/storybook.gd")
+
 signal destination_selected(chapter: int)
 
 const POINTS := [Vector2(0.12,0.73),Vector2(0.31,0.48),Vector2(0.50,0.69),Vector2(0.70,0.42),Vector2(0.88,0.21)]
@@ -53,7 +55,7 @@ func _area_point(point: Vector3) -> Vector2:
 	return Vector2(clampf(point.x / 40.0 + 0.5, 0.06, 0.94), clampf((point.z + 34.0) / 55.0, 0.06, 0.94)) * size
 
 func _draw_world() -> void:
-	var font := ThemeDB.fallback_font
+	var font := Storybook.LETTERS
 	var ink := Color("#9d755c")
 	draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color("#b08a67"), false, 1)
 	for i in POINTS.size() - 1:
@@ -94,7 +96,7 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	for index in POINTS.size():
 		var point: Vector2 = POINTS[index] * size
-		var label_length := ThemeDB.fallback_font.get_string_size(tr(Journey.NAMES[index]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var label_length := Storybook.LETTERS.get_string_size(tr(Journey.NAMES[index]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		var hit_area := Rect2(point - Vector2(maxf(24.0, label_length * 0.5), 20.0), Vector2(maxf(48.0, label_length), 78.0))
 		if hit_area.has_point(event.position):
 			accept_event()

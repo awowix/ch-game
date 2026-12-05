@@ -1,6 +1,8 @@
 extends RefCounted
 
-enum Step { WALK, SPRINT, JUMP, DODGE, MELEE, SNOW, COMPLETE }
+enum Step { WALK, LOOK, SPRINT, JUMP, DODGE, MELEE, SELECT, SNOW, INTERACT, COMPLETE }
+
+const LEGACY_STEPS := [Step.WALK, Step.SPRINT, Step.JUMP, Step.DODGE, Step.MELEE, Step.SNOW, Step.COMPLETE]
 
 const SAVE_PATH := "user://camp_progress.cfg"
 const SECTION := "snow_threshold"
@@ -8,8 +10,6 @@ const SHARDS := ["warrior_village", "mage_village", "watch_village"]
 const WORLD_LAYOUT_VERSION := 1
 
 var valid := false
-var shield := false
-var potions := 0
 var collections := PackedStringArray()
 var artifacts := PackedStringArray()
 var defeated := PackedStringArray()
@@ -38,9 +38,6 @@ func load_progress() -> void:
 	if legacy_step is not int and campaign_chapter is not int:
 		return
 	valid = true
-	shield = config.get_value("inventory", "shield", false) == true
-	var count: Variant = config.get_value("inventory", "potions", 0)
-	potions = clampi(count, 0, 99) if count is int else 0
 	var opened: Variant = config.get_value("inventory", "collections", PackedStringArray())
 	collections = opened if opened is PackedStringArray else PackedStringArray()
 	var saved_defeated: Variant = config.get_value("journey", "defeated", PackedStringArray())
@@ -53,8 +50,12 @@ func load_progress() -> void:
 	var seen: Variant = config.get_value(SECTION, "guide_seen", false)
 	guide_seen = seen is bool and seen
 	var saved_step: Variant = config.get_value(SECTION, "tutorial_step", Step.WALK)
+	var version: Variant = config.get_value(SECTION, "tutorial_version", 1)
 	if saved_step is int:
-		step = clampi(saved_step, Step.WALK, Step.COMPLETE) as Step
+		if not (version is int and version >= 2):
+			step = LEGACY_STEPS[clampi(saved_step, 0, LEGACY_STEPS.size() - 1)]
+		else:
+			step = clampi(saved_step, Step.WALK, Step.COMPLETE) as Step
 	var saved_chapter: Variant = config.get_value("journey", "chapter", 0)
 	if saved_chapter is int:
 		chapter = clampi(saved_chapter, 0, 4)
@@ -72,7 +73,6 @@ func load_progress() -> void:
 	if saved_story is PackedInt32Array:
 		for index in mini(saved_story.size(), story.size()):
 			story[index] = clampi(saved_story[index], 0, 3)
-	shield = shield or story[3] == 3
 	if not config.has_section_key("journey", "throne_claimed") and story[4] == 3:
 		throne_claimed = true
 	var saved_shards: Variant = config.get_value("crown", "shards", PackedStringArray())
@@ -108,47 +108,47 @@ func enter_chapter(next: int, hp: int) -> bool:
 	furthest = last_furthest
 	return false
 
-func set_stage(location: int, stage: int) -> bool:
+func set_stage(location: int, stage: int, recovered_hp := 0) -> bool:
 	if stage <= story[location]:
 		return true
 	var previous := story[location]
+	var previous_hp := saved_hp
+	if recovered_hp > 0:
+		saved_hp = recovered_hp
 	story[location] = stage
 	if _save():
 		return true
 	story[location] = previous
+	saved_hp = previous_hp
 	return false
 
-func award(location: int) -> bool:
+func award(location: int, recovered_hp := 0) -> bool:
 	if location < 1 or location > SHARDS.size() or shards.has(SHARDS[location - 1]):
 		return false
 	var previous := story[location]
-	var previous_shield := shield
-	if location == 3:
-		shield = true
+	var previous_hp := saved_hp
+	saved_hp = recovered_hp if recovered_hp > 0 else saved_hp
 	shards.append(SHARDS[location - 1])
 	story[location] = 3
 	if _save():
 		return true
-	shield = previous_shield
+	saved_hp = previous_hp
 	shards.remove_at(shards.size() - 1)
 	story[location] = previous
 	return false
 
-func collect(id: String, artifact: String, amount: int) -> bool:
+func collect(id: String, artifact: String) -> bool:
 	if collections.has(id):
 		return false
-	var old_count := potions
 	var new_artifact := not artifact.is_empty() and not artifacts.has(artifact)
 	if new_artifact:
 		artifacts.append(artifact)
-	potions = mini(99, potions + amount)
 	collections.append(id)
 	if _save():
 		return true
 	collections.remove_at(collections.size() - 1)
 	if new_artifact:
 		artifacts.remove_at(artifacts.size() - 1)
-	potions = old_count
 	return false
 
 func claim_throne() -> bool:
@@ -167,6 +167,7 @@ func _save() -> bool:
 	var config := ConfigFile.new()
 	config.set_value(SECTION, "guide_seen", guide_seen)
 	config.set_value(SECTION, "tutorial_step", int(step))
+	config.set_value(SECTION, "tutorial_version", 2)
 	config.set_value("crown", "shards", shards)
 	config.set_value("journey", "chapter", chapter)
 	config.set_value("journey", "furthest", furthest)
@@ -175,8 +176,6 @@ func _save() -> bool:
 		config.set_value("journey", "position", saved_position)
 	config.set_value("journey", "hp", saved_hp)
 	config.set_value("journey", "story", story)
-	config.set_value("inventory", "shield", shield)
-	config.set_value("inventory", "potions", potions)
 	config.set_value("inventory", "collections", collections)
 	config.set_value("inventory", "artifacts", artifacts)
 	config.set_value("journey", "seconds", seconds)

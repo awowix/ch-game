@@ -1,46 +1,137 @@
 extends RefCounted
 
-static var _parchment: Texture2D
+const LETTERS := preload("res://assets/ui/main_menu/Alegreya.ttf")
+const PAPER := preload("res://assets/ui/main_menu/parchment.png")
+const NIGHT := preload("res://assets/ui/storybook/dark-card.svg")
+const SLOT := preload("res://assets/ui/storybook/slot.svg")
+const BRUSH := preload("res://assets/ui/main_menu/selection.png")
+const ICONS := preload("res://assets/ui/storybook/icons.png")
+const MOVES := preload("res://assets/ui/storybook/movement.png")
+const BOOK := preload("res://assets/ui/storybook/book.png")
+const CURSORS := [
+	preload("res://assets/ui/storybook/cursor.svg"),
+	preload("res://assets/ui/storybook/interact.svg"),
+	preload("res://assets/ui/storybook/magic_cursor.svg"),
+]
 
-static func panel() -> StyleBoxTexture:
-	if _parchment == null:
-		var image := Image.new()
-		image.load_svg_from_string("""
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="110" viewBox="0 0 160 110">
- <defs>
-  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#714b36"/><stop offset="1" stop-color="#402c26"/></linearGradient>
-  <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#f5e6c4"/><stop offset=".51" stop-color="#ecdbb7"/><stop offset="1" stop-color="#e6c99e"/></linearGradient>
- </defs>
- <path d="M1 8L8 3 26 4 53 2 103 2 135 4 151 2 159 8 157 30 159 82 157 101 150 108 129 106 109 108 52 107 28 108 10 106 3 102 2 80 3 41Z" fill="url(#wood)" stroke="#382823" stroke-width="2"/>
- <path d="M7 11L14 7 21 10 29 7 49 8 85 7 125 7 133 9 150 7 154 12 152 28 154 43 153 66 154 91 152 99 145 103 137 100 130 103 95 102 65 103 37 102 25 103 17 100 10 102 7 96 9 81 7 55 8 25Z" fill="url(#paper)" stroke="#ab8259" stroke-width="1.3"/>
- <path d="M12 12l6 1m-5 4 9-2m-8 78 5 5m124-85 5 1m-8 2 5 1m0 80 5-5" fill="none" stroke="#ab8259" stroke-width="1" opacity=".8"/>
- <path d="M4 21l3-8 3 0 4-5 4 2 7-4 9-2-1 4-11 1-5 4-5-1-5 6m124-13 10 4 10-2 6 7-3 3-4-6-11 2-9-3" fill="#f2e8d7" opacity=".85"/>
-</svg>
-""")
-		_parchment = ImageTexture.create_from_image(image)
+enum Icon { HEART, SHARD, EMPTY_SHARD, FIST, SWORD, ICE, WAVE, SCROLL, CROWN }
+static var _icons: Dictionary[int, AtlasTexture] = {}
+static var _cursor := -1
+static var _moves: Dictionary[int, AtlasTexture] = {}
+
+static func icon(index: int) -> Texture2D:
+	if not _icons.has(index):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = ICONS
+		var cell := ICONS.get_size() / 3.0
+		atlas.region = Rect2(Vector2(index % 3, floori(index / 3.0)) * cell, cell)
+		atlas.filter_clip = true
+		_icons[index] = atlas
+	return _icons[index]
+
+static func move(index: int) -> Texture2D:
+	if not _moves.has(index):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = MOVES
+		var cell := MOVES.get_size() / Vector2(3, 2)
+		atlas.region = Rect2(Vector2(index % 3, floori(index / 3.0)) * cell, cell)
+		atlas.filter_clip = true
+		_moves[index] = atlas
+	return _moves[index]
+
+static func clear_cursor() -> void:
+	_cursor = -1
+	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
+		Input.set_custom_mouse_cursor(null, shape)
+
+static func cursor(mode := 0) -> void:
+	if _cursor == mode:
+		return
+	_cursor = mode
+	var tip := Vector2(20, 20) if mode == 2 else Vector2(5, 3)
+	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
+		Input.set_custom_mouse_cursor(CURSORS[mode], shape, tip)
+
+static func panel(paper := false) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
-	style.texture = _parchment
+	style.texture = _panel_art() if paper else NIGHT
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		style.set_texture_margin(side, 26.0)
-		style.set_content_margin(side, 17.0)
-	style.set_content_margin(SIDE_LEFT, 23)
-	style.set_content_margin(SIDE_RIGHT, 23)
+		style.set_texture_margin(side, 42 if paper else 25)
+		var horizontal: bool = side in [SIDE_LEFT, SIDE_RIGHT]
+		style.set_content_margin(side, (43 if horizontal else 44) if paper else (28 if horizontal else 22))
 	return style
 
-static func skin() -> Theme:
+static var _small_paper: ImageTexture
+
+static func _panel_art() -> Texture2D:
+	if _small_paper == null:
+		var image := PAPER.get_image()
+		image.resize(480, 288, Image.INTERPOLATE_LANCZOS)
+		_small_paper = ImageTexture.create_from_image(image)
+	return _small_paper
+
+static func ink(label: Label, font_size: int, tone := Color("#f5ebd4"), outline := 5) -> void:
+	label.add_theme_font_override("font", LETTERS)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", tone)
+	label.add_theme_color_override("font_outline_color", Color("#18202d"))
+	label.add_theme_constant_override("outline_size", outline)
+
+static func skin(paper := false) -> Theme:
 	var theme := Theme.new()
-	theme.default_font_size = 18
-	theme.set_stylebox("panel", "PanelContainer", panel())
-	theme.set_color("font_color", "Label", Color("#352820"))
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var button := StyleBoxFlat.new()
-		button.bg_color = Color("#35483f") if state == "normal" else Color("#6d4044")
-		button.border_color = Color("#b28854")
-		button.set_border_width_all(1)
-		button.content_margin_left = 14
-		button.content_margin_right = 14
-		button.content_margin_top = 6
-		button.content_margin_bottom = 6
-		theme.set_stylebox(state, "Button", button)
-		theme.set_color("font_color" if state == "normal" else "font_" + state + "_color", "Button", Color("#fff2cd"))
+	theme.default_font = LETTERS
+	theme.default_font_size = 21
+	theme.set_stylebox("panel", "PanelContainer", panel(paper))
+	theme.set_stylebox("panel", "PopupMenu", panel(false))
+	theme.set_stylebox("panel", "AcceptDialog", panel(false))
+	theme.set_stylebox("embedded_border", "Window", panel(false))
+	theme.set_stylebox("embedded_unfocused_border", "Window", panel(false))
+	theme.set_color("title_color", "Window", Color("#f4d393"))
+	var color := Color("#39261c") if paper else Color("#faebcc")
+	theme.set_color("font_color", "Label", color)
+	theme.set_color("font_color", "CheckButton", color)
+	theme.set_color("font_color", "PopupMenu", Color("#faebcc"))
+	theme.set_color("font_hover_color", "PopupMenu", Color("#2f1c17"))
+	theme.set_constant("v_separation", "PopupMenu", 9)
+
+	var wash := AtlasTexture.new()
+	wash.atlas = BRUSH
+	wash.region = Rect2(392, 177, 1768, 314)
+	wash.filter_clip = true
+	var paint := StyleBoxTexture.new()
+	paint.texture = wash
+	var idle := StyleBoxEmpty.new()
+	for style: StyleBox in [paint, idle]:
+		style.set_content_margin(SIDE_LEFT, 16)
+		style.set_content_margin(SIDE_RIGHT, 16)
+		style.set_content_margin(SIDE_TOP, 5)
+		style.set_content_margin(SIDE_BOTTOM, 5)
+	for control in ["Button", "OptionButton"]:
+		theme.set_stylebox("normal", control, idle)
+		theme.set_stylebox("hover", control, paint)
+		theme.set_stylebox("pressed", control, paint)
+		theme.set_stylebox("focus", control, paint)
+		theme.set_color("font_color", control, color)
+		theme.set_color("font_hover_color", control, Color("#321d13"))
+		theme.set_color("font_focus_color", control, Color("#321d13"))
+		theme.set_color("font_pressed_color", control, Color("#321d13"))
+	theme.set_stylebox("hover", "PopupMenu", paint)
+
+	var track := StyleBoxLine.new()
+	track.color = Color("#46636f")
+	track.thickness = 4
+	var fill := track.duplicate() as StyleBoxLine
+	fill.color = Color("#cba365")
+	theme.set_stylebox("slider", "HSlider", track)
+	theme.set_stylebox("grabber_area", "HSlider", fill)
+	theme.set_stylebox("grabber_area_highlight", "HSlider", fill)
 	return theme
+
+static func image(texture: Texture2D, minimum := Vector2.ZERO) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.custom_minimum_size = minimum
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect

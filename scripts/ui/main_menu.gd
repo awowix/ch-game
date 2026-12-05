@@ -1,9 +1,14 @@
 extends Control
 
 const Storybook := preload("res://scripts/ui/storybook.gd")
+const DESIGN_SIZE := Vector2(1280, 720)
 
-
-
+@onready var background: TextureRect = %Background
+@onready var composition: Control = %Composition
+@onready var title: TextureRect = %Title
+@onready var home_frame: TextureRect = %HomeFrame
+@onready var selection: TextureRect = %Selection
+@onready var resume_button: Button = %Continue
 @onready var home: VBoxContainer = %Home
 @onready var settings: PanelContainer = %Settings
 @onready var start_button: Button = %Start
@@ -17,27 +22,15 @@ const Storybook := preload("res://scripts/ui/storybook.gd")
 @onready var window_mode: OptionButton = %WindowMode
 @onready var quality: OptionButton = %Quality
 @onready var status: Label = %Status
-@onready var sound: AudioStreamPlayer = %MenuSound
 
 var _panel_tween: Tween
-var _button_tweens: Dictionary[Button, Tween] = {}
+var _hovered_button: Button
 
 func _ready() -> void:
-	theme = Storybook.skin()
-	settings.add_theme_stylebox_override("panel", Storybook.panel())
-	var crest := $Home/Crest
-	for side in [-1, 1]:
-		var ear := Polygon2D.new()
-		ear.color = Color("#c99b61")
-		var x: float = 22 + side * 13
-		ear.polygon = PackedVector2Array([Vector2(x - 6, 34), Vector2(x - 8, 27), Vector2(x - 4, 23), Vector2(x + 3, 23), Vector2(x + 7, 27), Vector2(x + 5, 35)])
-		crest.add_child(ear)
-	var snout := Polygon2D.new()
-	snout.color = Color("#ffddb1")
-	snout.polygon = PackedVector2Array([Vector2(7, 31), Vector2(16, 27), Vector2(28, 27), Vector2(38, 31), Vector2(22, 44)])
-	crest.add_child(snout)
+	settings.theme = Storybook.skin()
 	_add_language(settings.get_node("Content"))
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Storybook.cursor()
 
 	volume.set_value_no_signal(GameSettings.volume * 100.0)
 	sensitivity.set_value_no_signal(GameSettings.mouse_sensitivity)
@@ -45,24 +38,12 @@ func _ready() -> void:
 	_set_sensitivity_readout(sensitivity.value)
 	window_mode.select(1 if GameSettings.fullscreen else 0)
 	quality.select(GameSettings.quality)
-	window_mode.get_popup().theme = theme
-	quality.get_popup().theme = theme
+	window_mode.get_popup().theme = settings.theme
+	quality.get_popup().theme = settings.theme
 
-	start_button.text = "NEW_GAME"
+	resume_button.disabled = not Journey.progress.valid
+	resume_button.pressed.connect(_start)
 	start_button.pressed.connect(_request_new_game)
-	var resume := Button.new()
-	_menu_button(resume)
-	resume.text = "CONTINUE"
-	resume.visible = Journey.progress.valid
-	resume.pressed.connect(_start)
-	home.add_child(resume)
-	home.move_child(resume, start_button.get_index() + 1)
-	var credits := Button.new()
-	_menu_button(credits)
-	credits.text = "CREDITS"
-	credits.pressed.connect(_credits)
-	home.add_child(credits)
-	home.move_child(credits, quit_button.get_index())
 	settings_button.pressed.connect(_open_settings)
 	quit_button.pressed.connect(_quit)
 	back_button.pressed.connect(_close_settings)
@@ -72,16 +53,44 @@ func _ready() -> void:
 	quality.item_selected.connect(_on_quality_selected)
 	GameSettings.save_finished.connect(_on_settings_saved)
 
-	for button: Button in [start_button, settings_button, quit_button, back_button]:
-		button.mouse_entered.connect(_refresh_button.bind(button, true))
-		button.mouse_exited.connect(_refresh_button.bind(button, false))
-	start_button.grab_focus()
-	_fade_in(home)
+	for button: Button in [resume_button, start_button, settings_button, quit_button]:
+		button.mouse_entered.connect(_set_hover.bind(button, true))
+		button.mouse_exited.connect(_set_hover.bind(button, false))
+		button.focus_entered.connect(_refresh_selection)
+		button.focus_exited.connect(_refresh_selection.call_deferred)
+	resized.connect(_fit_art)
+	_fit_art()
+	var initial := start_button if resume_button.disabled else resume_button
+	initial.grab_focus()
+	_refresh_selection.call_deferred()
+	_fade_in(home_frame)
 
-func _menu_button(button: Button) -> void:
-	button.custom_minimum_size = Vector2(312, 44)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+func _fit_art() -> void:
+	var cover := background.texture.get_size()
+	cover *= maxf(size.x / cover.x, size.y / cover.y)
+	background.size = cover
+	var horizontal_anchor := lerpf(0.14, 0.5, smoothstep(0.85, 1.7, size.aspect()))
+	background.position = (size - cover) * Vector2(horizontal_anchor, 0.5)
+	var fit := minf(size.x / DESIGN_SIZE.x, size.y / DESIGN_SIZE.y)
+	composition.scale = Vector2.ONE * fit
+	composition.position = (size - DESIGN_SIZE * fit) * 0.5
+
+func _set_hover(button: Button, hovered: bool) -> void:
+	if hovered and not button.disabled:
+		_hovered_button = button
+	elif _hovered_button == button:
+		_hovered_button = null
+	_refresh_selection()
+
+func _refresh_selection() -> void:
+	if not is_inside_tree():
+		return
+	var chosen := _hovered_button
+	if chosen == null:
+		chosen = get_viewport().gui_get_focus_owner() as Button
+	selection.visible = home_frame.visible and chosen != null and chosen.get_parent() == home
+	if selection.visible:
+		selection.position.y = home.position.y + chosen.position.y + (chosen.size.y - selection.size.y) * 0.5
 
 func _unhandled_input(event: InputEvent) -> void:
 	if settings.visible and event.is_action_pressed(&"ui_cancel"):
@@ -101,13 +110,15 @@ static func _add_language(parent: VBoxContainer) -> void:
 	options.item_selected.connect(func(index: int) -> void: GameSettings.set_language(GameSettings.LANGUAGES[index]))
 	row.add_child(options)
 	parent.add_child(row)
-	parent.move_child(row, maxi(0, parent.get_child_count() - 3))
+	if parent.get_child_count() > 3:
+		parent.move_child(row, parent.get_child_count() - 3)
 
 func _request_new_game() -> void:
 	if not Journey.has_save_file():
 		_new_game()
 		return
 	var dialog := ConfirmationDialog.new()
+	dialog.theme = Storybook.skin()
 	dialog.title = "NEW_GAME"
 	dialog.dialog_text = "REPLACE_SAVE"
 	dialog.ok_button_text = "NEW_GAME"
@@ -123,15 +134,6 @@ func _new_game() -> void:
 	if Journey.new_game() != OK:
 		status.text = "SAVE_ERROR"
 
-func _credits() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "CREDITS"
-	dialog.dialog_text = "CREDITS_BODY"
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered(Vector2i(430, 145))
-
 func _start() -> void:
 	GameSettings.flush()
 	var result := Journey.continue_game()
@@ -144,7 +146,9 @@ func _quit() -> void:
 	get_tree().quit()
 
 func _open_settings() -> void:
-	home.hide()
+	_hovered_button = null
+	home_frame.hide()
+	title.hide()
 	settings.show()
 	volume.grab_focus()
 	_fade_in(settings)
@@ -152,9 +156,11 @@ func _open_settings() -> void:
 func _close_settings() -> void:
 	GameSettings.flush()
 	settings.hide()
-	home.show()
+	title.show()
+	home_frame.show()
 	settings_button.grab_focus()
-	_fade_in(home)
+	_refresh_selection.call_deferred()
+	_fade_in(home_frame)
 
 func _on_volume_changed(value: float) -> void:
 	_set_volume_readout(value)
@@ -180,17 +186,12 @@ func _set_volume_readout(value: float) -> void:
 func _set_sensitivity_readout(value: float) -> void:
 	sensitivity_value.text = ("%.2f" % value).replace(".", ",") + "×"
 
-func _refresh_button(button: Button, hovered: bool) -> void:
-	if _button_tweens.has(button):
-		_button_tweens[button].kill()
-	button.pivot_offset = Vector2(0.0, button.size.y * 0.5)
-	var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_button_tweens[button] = tween
-	tween.tween_property(button, "scale", Vector2(1.025, 1.025) if hovered else Vector2.ONE, 0.17)
-
 func _fade_in(panel: Control) -> void:
 	if _panel_tween != null:
 		_panel_tween.kill()
 	panel.modulate.a = 0.0
 	_panel_tween = create_tween()
 	_panel_tween.tween_property(panel, "modulate:a", 1.0, 0.2)
+
+func _exit_tree() -> void:
+	Storybook.clear_cursor()

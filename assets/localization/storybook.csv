@@ -1,6 +1,7 @@
 keys,en,ru,kk
 NEW_GAME,New Game,Новая игра,Жаңа ойын
 CONTINUE,Continue,Продолжить,Жалғастыру
+MENU_QUIT,Quit,Выход,Шығу
 CREDITS,Credits,Авторы,Авторлар
 REPLACE_SAVE,Start over and replace the current campaign save?,Начать сначала и заменить сохранение кампании?,"Науқанды қайта бастап, ағымдағы сақтауды ауыстыру керек пе?"
 CANCEL,Cancel,Отмена,Бас тарту
@@ -206,7 +207,7 @@ DEPTHS_GUARD,Enchanted Guardian,Зачарованный хранитель,Си
 DEPTHS_KEEPER,Keeper of the Shard,Хранитель осколка,Сынық сақшысы
 FROSTWOOD_GOAL,Follow the Frostwood trail into the order's sanctuary,Иди по тропе Морозного леса к святилищу ордена,Аязды орман соқпағымен орден ғибадатханасына жет
 FROSTWOOD_ALERT,None shall pass the sacred grove!,Чужим нет пути в священную рощу!,Қасиетті тоғайға бөгделер кірмейді!
-FROSTWOOD_LEADER,The crown answered your courage. Take the last shard and the shield; our wardens stand with you.,Корона откликнулась на твою храбрость. Возьми последний осколок и щит. Наши стражи встанут рядом с тобой.,Тәж батылдығыңа үн қатты. Соңғы сынық пен қалқанды ал. Сақшыларымыз сені қолдайды.
+FROSTWOOD_LEADER,The crown answered your courage. Take the last shard; our wardens stand with you.,Корона откликнулась на твою храбрость. Возьми последний осколок. Наши стражи встанут рядом с тобой.,Тәж батылдығыңа үн қатты. Соңғы сынықты ал. Сақшыларымыз сені қолдайды.
 CROWNFALL_ALERT,For the False King!,За Ложного короля!,Жалған патша үшін!
 FIGHT_REMAINING,Defeat the defenders · %d left,Одолей защитников · Осталось %d,Қорғаушыларды жең · %d қалды
 ALTAR_GOAL,Recover the second shard from the altar · E,Забери второй осколок с алтаря · E,Екінші сынықты құрбандық орнынан ал · E
@@ -220,3 +221,31 @@ CROWN_RECLAIMED,RAT KING — The Crown Reclaimed,RAT KING — Корона во�
 MOVE_LOOK_KEYS,WASD · RMB,WASD · ПКМ,WASD · Оң жақ батырма
 MOVE_LOOK_GUIDE,Walk with WASD. Hold RMB and move the mouse to orbit.,Ходи на WASD. Удерживай ПКМ и двигай мышью для обзора.,WASD арқылы жүр. Камераны бұру үшін оң жақ батырманы басып тұрып тінтуірді қозға.
 DEFEAT_NUTCRACKER,Defeat the Nutcracker,Победи Щелкунчика,Шақпақшаны жең
+TUTOR_WALK,Walk around the courtyard.,Пройдись по двору.,Ауланы аралап жүр.
+TUTOR_LOOK,Hold RMB and move the mouse to look around.,Удерживай ПКМ и двигай мышью для обзора.,"Айналаға қарау үшін оң жақ батырманы басып, тінтуірді қозға."
+TUTOR_SPRINT,Hold Shift to run where the camera looks.,Удерживай Shift для бега по направлению камеры.,Камера бағытымен жүгіру үшін Shift пернесін басып тұр.
+TUTOR_JUMP,Jump over an obstacle.,Перепрыгни препятствие.,Кедергіден секіріп өт.
+TUTOR_DODGE,Dodge to evade an attack.,"Сделай уклонение, чтобы избежать удара.",Соққыдан жалтарып көр.
+TUTOR_MELEE,Face the dummy and strike.,Встань лицом к манекену и ударь.,"Нысанаға бет бұрып, соққы жаса."
+TUTOR_SELECT,Scroll down to select ice magic.,"Прокрути колёсико вниз, чтобы выбрать ледяную магию.",Мұз сиқырын таңдау үшін дөңгелекті төмен айналдыр.
+TUTOR_SNOW,Point at the dummy and cast ice.,Наведи курсор на манекен и примени магию.,"Меңзерді нысанаға апарып, мұз сиқырын қолдан."
+TUTOR_INTERACT,Approach the marker and press E to interact.,Подойди к отметке и нажми E.,"Белгіге жақындап, E пернесін бас."
+TUTOR_MARKER,Touch the training marker,Коснуться учебной отметки,Жаттығу белгісіне қол тигізу
+BOOK_MOVEMENT,On the Trail,В пути,Жолда
+BOOK_COMBAT,In Battle,В бою,Шайқаста
+BOOK_INTERACT,"Talk, examine and collect.","Говори, осматривай и подбирай.","Сөйлес, зертте және жина."
+BOOK_MELEE,Select fists or the sword.,Выбери кулаки или меч.,Жұдырықты не қылышты таңда.
+BOOK_MAGIC,Select ice magic.,Выбери ледяную магию.,Мұз сиқырын таңда.
+BOOK_WAVE,Cast Frost Wave after the second shard.,Примени Ледяную волну после второго осколка.,Екінші сынықтан соң Аяз толқынын қолдан.
+BOOK_WINDOWS,"World Map, inventory and pause.","Карта мира, инвентарь и пауза.","Әлем картасы, қоржын және үзіліс."
+UI_WHEEL_UP,Wheel ↑,Колесо ↑,Дөңгелек ↑
+UI_WHEEL_DOWN,Wheel ↓,Колесо ↓,Дөңгелек ↓
+UI_LOCKED_SHORT,Locked,Закрыто,Жабық
+UI_DIALOGUE_NEXT,E · Next,E · Дальше,E · Келесі
+UI_MAP_CLOSE,M · Close,M · Закрыть,M · Жабу
+UI_TOY_RETURNED,The toy is back with Pip.,Игрушка вернулась к Крохе.,Ойыншық Титтейге қайтарылды.
+UI_REWARD_SWORD,"Sword unlocked. Scroll up for melee, then press LMB to swing.","Меч получен. Колёсико вверх — ближний бой, ЛКМ — взмах.","Қылыш алынды. Дөңгелек жоғары — жақын ұрыс, сол жақ батырма — соққы."
+UI_REWARD_WAVE,Frost Wave unlocked. Press Q to cast it.,"Ледяная волна открыта. Нажми Q, чтобы вызвать её.",Аяз толқыны ашылды. Оны қолдану үшін Q пернесін бас.
+UI_REWARD_CROWN,The crown is restored. The wardens join you.,Корона восстановлена. Стражи выступают с тобой.,Тәж қалпына келді. Сақшылар саған қосылды.
+UI_RESPAWN,Return to the checkpoint. Your progress is saved.,Вернись к контрольной точке. Прогресс сохранён.,Бақылау нүктесіне орал. Ілгерілеу сақталды.
+UI_OPEN_MAP,M · World Map,M · Карта мира,M · Әлем картасы

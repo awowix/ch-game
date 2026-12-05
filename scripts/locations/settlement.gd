@@ -12,7 +12,7 @@ const Interaction := preload("res://scripts/locations/interaction.gd")
 const Resident := preload("res://scripts/characters/resident.gd")
 const GUARD_POSITIONS := [Vector3(-3.4,0.05,-19),Vector3(3.4,0.05,-20),Vector3(-7.1,0.05,-23),Vector3(7.1,0.05,-24)]
 const LEADER_NAMES := ["", "Предводитель Бран", "Магистра Льдинка", "Капитан Седой"]
-const SHARD_NOTICES := ["", "Первый осколок · Меч и поддержка воинов", "Второй осколок · Frost Wave (Q) и поддержка магов", "Корона восстановлена · Стражи вступили в союз"]
+const SHARD_NOTICES := ["", "UI_REWARD_SWORD", "UI_REWARD_WAVE", "UI_REWARD_CROWN"]
 
 @export_range(1, 4) var chapter := 1
 
@@ -78,11 +78,10 @@ func _ready() -> void:
 	_spawn_followers()
 	if _stage() == 1:
 		_spawn_challenge()
-	_place_supplies("settlement_%d" % chapter,
-		[Vector3(10, 0, -9), Vector3(-11, 0, -19.8), Vector3(9, 0, -24), Vector3(-7.9, 0, 10.6)][chapter - 1],
-		["HEARTHSTONE", "ICE_CHARM", "IRON_TOKEN", ""][chapter - 1])
-	_place_supplies("road_%d" % (chapter - 1),
-		[Vector3(6.5, 0, -13.8), Vector3(10.25, 0, -16.7), Vector3(-7.8, 0, -15.2), Vector3(7.8, 0, 13.5)][chapter - 1])
+	if chapter < 4:
+		_place_supplies("settlement_%d" % chapter,
+			[Vector3(10, 0, -9), Vector3(-11, 0, -19.8), Vector3(9, 0, -24)][chapter - 1],
+			["HEARTHSTONE", "ICE_CHARM", "IRON_TOKEN"][chapter - 1])
 	if chapter == 1 and not Journey.progress.collections.has("lost_toy"):
 		_place_lost_toy()
 	if chapter == 4:
@@ -134,7 +133,7 @@ func _place_lost_toy() -> void:
 		part.scale = Vector3(0.37, 0.35, 0.64) if piece == Vector3.ZERO else Vector3(0.13, 0.16, 0.09)
 		toy.add_child(part)
 	Interaction.register(toy, "LOST_TOY", func() -> void:
-		if Journey.progress.collect("lost_toy", "", 0):
+		if Journey.progress.collect("lost_toy", ""):
 			toy.queue_free()
 			hud.show_power_notice("TOY_FOUND"), Callable(), 2.4)
 
@@ -228,8 +227,8 @@ func _talk(unit: CharacterBody3D) -> void:
 	if chapter == 1 and unit.display_name == "Кроха" and Journey.progress.collections.has("lost_toy") and not Journey.progress.collections.has("returned_toy"):
 		overlay.open_dialogue(unit.display_name, PackedStringArray(["TOY_THANKS"]), func() -> void:
 			unit.set_talking(false)
-			if Journey.progress.collect("returned_toy", "", 2):
-				hud.show_power_notice("CHEST_REWARD"))
+			if Journey.progress.collect("returned_toy", ""):
+				hud.show_power_notice("UI_TOY_RETURNED"))
 		return
 	if unit != leader:
 		overlay.open_dialogue(unit.display_name, PackedStringArray([unit.greeting]), unit.set_talking.bind(false))
@@ -350,10 +349,11 @@ func _finish_challenge() -> void:
 		leader.show()
 
 func _award() -> void:
-	if not Journey.progress.award(chapter):
+	if not Journey.progress.award(chapter, player.health.maximum + player.HP_PER_SHARD):
 		hud.show_power_notice("Награда уже получена или сохранение недоступно.")
 		return
 	player.set_crown_rank(Journey.progress.shards.size())
+	player.health.restore()
 	player.celebrate_crown()
 	hud.show_power_notice(SHARD_NOTICES[chapter])
 	_spawn_followers()
@@ -400,7 +400,8 @@ func _spawn_boss() -> void:
 			_refresh_goal())
 
 func _victory() -> void:
-	Journey.progress.set_stage(chapter, 3)
+	if Journey.progress.set_stage(chapter, 3, player.health.maximum):
+		player.health.restore()
 	overlay.hide_boss()
 	_hall.set_sealed(false)
 	_refresh_goal()
@@ -414,8 +415,6 @@ func _claim_throne() -> void:
 	player.set_controls_captured(false)
 	player.velocity = Vector3.ZERO
 	player.warrior.set_sword_visible(false)
-	if is_instance_valid(player.shield_visual):
-		player.shield_visual.hide()
 	var start: Vector3 = player.global_position
 	player._cancel_attack()
 	player.face(Hall.THRONE_STEP - start)
@@ -574,7 +573,7 @@ func _refresh_goal() -> void:
 		2:
 			_objective("ALTAR_GOAL" if chapter == 2 else "Вернись к предводителю · E", _altar.position if chapter == 2 else leader.position)
 		3:
-			_objective("M · " + tr("WORLD_MAP"), Vector3.ZERO, false)
+			_objective("UI_OPEN_MAP", Vector3.ZERO, false)
 
 func _objective(copy: String, point: Vector3, show_marker := true) -> void:
 	hud.set_objective(copy)
@@ -584,7 +583,7 @@ func _objective(copy: String, point: Vector3, show_marker := true) -> void:
 
 func _on_death() -> void:
 	dead = true
-	hud.show_result("DEFEAT", "Respawn · Вернуться к контрольной точке", "Respawn")
+	hud.show_result("DEFEAT", "UI_RESPAWN", "Respawn")
 
 func _respawn() -> void:
 	if not dead:
@@ -608,3 +607,7 @@ func _respawn() -> void:
 func _guide_toggled(open: bool) -> void:
 	player.set_controls_captured(not open and not dead)
 	get_tree().paused = open
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and is_instance_valid(_marker):
+		_refresh_goal()

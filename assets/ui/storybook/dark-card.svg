@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="210" viewBox="0 0 320 210">
+<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#263f4b"/><stop offset="1" stop-color="#121d2a"/></linearGradient><pattern id="grain" width="19" height="17" patternUnits="userSpaceOnUse"><path d="m1 4 3 1m3 10 2-1m6-8 2-2m-5 7 1 1" stroke="#c1dce4" opacity=".17" stroke-width=".6"/></pattern></defs>
+<path d="M5 24 15 12 38 11 57 8 102 10 147 7 169 9 222 7 255 11 301 9 315 21 313 48 317 65 314 92 316 116 314 149 316 179 310 195 294 204 269 201 230 205 196 202 165 205 120 202 79 205 45 202 22 204 7 197 5 182 8 158 4 131 7 91 4 65 8 49Z" fill="url(#a)" stroke="#100f17" stroke-width="5" stroke-linejoin="round"/>
+<path d="M12 28 19 18 53 15 106 17 150 14 203 14 256 17 298 15 308 24 306 65 309 114 307 160 309 187 296 197 255 195 208 198 161 196 118 198 81 196 47 198 16 196 12 183 15 151 11 125 14 89Z" fill="url(#grain)" stroke="#9f7446" stroke-width="1.5"/>
+<path d="M17 18q3 13-6 18m10-15 16-4m262 1-18 5m28 8-8 10M14 185l18 9m-12-11 3 5m278 3-14 5" stroke="#dfbc79" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="m8 24 9-12 13 0 9-3 10 3-9 4-13 1-6 5-7 7zm264-13 11-3 11 2 7-1 9 7 5 10-6-1-7-8-14 0zM8 180l8 5 8 7 13 3 4 5-15-1-12-5zm262 17 15-3 9 2 11-7 6 0-5 7-12 6-17-2z" fill="#c9deea" stroke="#6a8597" stroke-width="1"/>
+</svg>

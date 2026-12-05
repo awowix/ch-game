@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 enum State { IDLE, WALK, WORK, TALK, COMBAT, FOLLOW }
 
+const CaptionFont := preload("res://assets/ui/main_menu/Alegreya.ttf")
 const Steering := preload("res://scripts/characters/ground_steering.gd")
 const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Model := preload("res://assets/models/snow_guard.glb")
@@ -62,15 +63,17 @@ func _ready() -> void:
 	if role == "watch":
 		_equip_shield()
 	_caption = Label3D.new()
-	_caption.position.y = 2.13 * stature
+	_caption.position.y = 1.95 * stature
 	_caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_caption.font_size = 30
-	_caption.outline_size = 10
-	_caption.pixel_size = 0.0053
+	_caption.font = CaptionFont
+	_caption.font_size = 25
+	_caption.outline_size = 5
+	_caption.pixel_size = 0.004
 	_caption.modulate = Color("#a2e6bf") if allied else Color("#fae5b9")
 	_rng.seed = hash(display_name)
 	_wait += _rng.randf_range(0.0, 1.1)
 	_caption.text = tr(display_name)
+	_caption.hide()
 	add_child(_caption)
 	_agent = NavigationAgent3D.new()
 	_agent.path_desired_distance = 0.48
@@ -91,9 +94,8 @@ func _physics_process(delta: float) -> void:
 		var candidate := LevelNavigation.safe_point(self, global_position, 0.38, 1.62, 1, player.global_position)
 		if candidate.is_finite():
 			global_position = candidate
-	var near: bool = global_position.distance_to(player.global_position) <= 4.3
-	_caption.text = tr(display_name) + ("\n" + tr("THANKS_ALLY" if friendly else greeting) if near and not allied and state != State.TALK else "")
-	_caption.visible = near or allied or role == "leader"
+	_caption.text = tr(display_name)
+	_caption.visible = global_position.distance_squared_to(player.global_position) < 23.04
 	var desired := Vector3.ZERO
 	var face_at := Vector3.ZERO
 	if state == State.TALK:

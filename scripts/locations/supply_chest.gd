@@ -5,7 +5,6 @@ const Effects := preload("res://scripts/combat/frost_effects.gd")
 
 var id := ""
 var artifact := ""
-var amount := 1
 var player: CharacterBody3D
 var hud: CanvasLayer
 var _lid: Node3D
@@ -37,7 +36,7 @@ func _piece(host: Node3D, at: Vector3, bounds: Vector3, tone: Color) -> void:
 	part.position = at
 
 func _open() -> void:
-	if not Journey.progress.collect(id, artifact, amount):
+	if not Journey.progress.collect(id, artifact):
 		return
 	create_tween().tween_property(_lid, "rotation:x", -1.17, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Effects.burst(self, global_position + Vector3.UP * 0.64, 0.75, Effects.CROWN)
