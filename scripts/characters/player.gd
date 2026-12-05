@@ -3,8 +3,9 @@ extends CharacterBody3D
 signal performed(action: StringName)
 signal landed_hit(kind: StringName, target: Node3D)
 
-enum Attack { NONE, SWORD, FROST }
+enum Attack { NONE, SWORD, FROST, WAVE }
 
+const GroundRecovery := preload("res://scripts/characters/ground_recovery.gd")
 const Interaction := preload("res://scripts/locations/interaction.gd")
 const Effects := preload("res://scripts/combat/frost_effects.gd")
 const FrostWave := preload("res://scripts/combat/frost_wave.gd")
@@ -34,6 +35,8 @@ const MAGIC_COOLDOWN := 0.72
 @onready var warrior := $Visual/Warrior
 
 var active := true
+var squad_heading := Vector3.FORWARD
+var _ground_recovery := GroundRecovery.new()
 var magic_selected := false
 var hovered_enemy: Node3D
 var _attack_requested := false
@@ -65,6 +68,7 @@ var was_sprinting := false
 
 func _ready() -> void:
 	add_to_group("hero")
+	_ground_recovery.fallback = global_position
 	spring_arm.add_excluded_object(get_rid())
 	# The first-visit guide can pause before the spring arm has its first physics update.
 	camera.position.z = spring_arm.spring_length
@@ -198,7 +202,16 @@ func _physics_process(delta: float) -> void:
 	velocity.x = desired.x
 	velocity.z = desired.z
 	move_and_slide()
-	var speed := Vector2(get_real_velocity().x, get_real_velocity().z).length()
+	if _ground_recovery.update(self, delta, 0.42, 1.66):
+		_cancel_attack()
+		dodge_time = 0.0
+		return
+	var stride := get_real_velocity() * Vector3(1, 0, 1)
+	var speed := stride.length()
+	if is_on_floor() and dodge_time <= 0.0 and speed > 1.0:
+		squad_heading = squad_heading.lerp(stride / speed, minf(1.0, delta * 3.3)).normalized()
+		if squad_heading.is_zero_approx():
+			squad_heading = stride / speed
 	if grounded and speed > 0.8 and dodge_time == 0.0:
 		performed.emit(&"sprint" if sprinting else &"walk")
 	_advance_attack(delta)
@@ -221,12 +234,17 @@ func _physics_process(delta: float) -> void:
 		_interact_requested = false
 		if is_instance_valid(nearby_interaction):
 			nearby_interaction.action.call()
+	_sync_equipment()
 	warrior.update_locomotion(delta, speed, is_on_floor(), sprinting)
 
 func set_crown_rank(rank: int) -> void:
 	crown_rank = maxi(0, rank)
 	health.set_maximum(base_hp + HP_PER_SHARD * crown_rank + (12 if Journey.progress.artifacts.has("HEARTHSTONE") else 0))
-	warrior.set_sword_visible(crown_rank > 0)
+	_sync_equipment()
+
+func _sync_equipment() -> void:
+	var casting: bool = active and not cinematic and (_pending_attack in [Attack.FROST, Attack.WAVE] or warrior.staff_action_active() or (magic_selected and _pending_attack == Attack.NONE))
+	warrior.set_equipment(active and not cinematic and crown_rank > 0, casting)
 
 func melee_power() -> int:
 	return MELEE_BASE + MELEE_PER_SHARD * crown_rank
@@ -256,6 +274,7 @@ func receive_hit(amount: int, slow: float = 0.0, _kind: StringName = &"", _attac
 
 func set_finished() -> void:
 	active = false
+	_sync_equipment()
 	velocity = Vector3.ZERO
 	set_controls_captured(false)
 	_cancel_attack()
@@ -266,6 +285,9 @@ func _on_depleted() -> void:
 	warrior.play_action(&"Death")
 
 func respawn_at(point: Vector3) -> void:
+	_ground_recovery.last_floor = Vector3.INF
+	_ground_recovery.fallback = point
+	squad_heading = Vector3.FORWARD
 	global_position = point
 	reset_physics_interpolation()
 	visual.rotation = Vector3.ZERO
@@ -302,7 +324,8 @@ func _cast_snow(cursor: Vector2) -> void:
 	if not facing.is_zero_approx():
 		face(facing)
 	attack_cooldown = MAGIC_COOLDOWN
-	_begin_attack(Attack.FROST, &"FrostCast")
+	_begin_attack(Attack.FROST, &"StaffCast")
+	_sync_equipment()
 	warrior.begin_charge(crown_rank > 0)
 
 func _begin_attack(kind: Attack, clip: StringName) -> void:
@@ -325,10 +348,10 @@ func _advance_attack(delta: float) -> void:
 		return
 	var resolved := _pending_attack
 	_pending_attack = Attack.NONE
-	if resolved == Attack.SWORD:
-		_hit_melee_targets()
-	else:
-		_release_snow()
+	match resolved:
+		Attack.SWORD: _hit_melee_targets()
+		Attack.FROST: _release_snow()
+		Attack.WAVE: _release_wave()
 
 func _cancel_attack() -> void:
 	_pending_attack = Attack.NONE
@@ -391,7 +414,7 @@ func _aim(cursor: Vector2, distance_from_hero: float) -> Dictionary:
 	return hit
 
 func _release_snow() -> void:
-	var hand: Vector3 = warrior.palm.global_position
+	var hand: Vector3 = warrior.cast_origin()
 	var target := _frost_target
 	_frost_target = null
 	var aim_point := target.global_position if is_instance_valid(target) else _frost_aim
@@ -420,7 +443,14 @@ func _release_snow() -> void:
 func _cast_wave() -> void:
 	wave_cooldown = FROST_WAVE_COOLDOWN
 	attack_cooldown = 0.55
-	warrior.play_action(&"FrostCast")
+	_begin_attack(Attack.WAVE, &"StaffWave")
+	_sync_equipment()
+	warrior.begin_charge(true)
+
+func _release_wave() -> void:
+	var tip: Vector3 = warrior.cast_origin()
+	warrior.end_charge()
+	Effects.burst(get_parent(), tip, 1.2, Effects.ICE)
 	var wave := FrostWave.new()
 	wave.source = self
 	wave.damage = 24 + 7 * crown_rank + (8 if Journey.progress.artifacts.has("ICE_CHARM") else 0)

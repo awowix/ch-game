@@ -12,7 +12,7 @@ func _draw() -> void:
 	if not is_instance_valid(player):
 		return
 	var keys := ["UI_WHEEL_UP", "UI_WHEEL_DOWN", "Q"]
-	var kind: Array[int] = [Storybook.Icon.SWORD if player.crown_rank > 0 else Storybook.Icon.FIST, Storybook.Icon.ICE, Storybook.Icon.WAVE]
+	var kind: Array[int] = [Storybook.Icon.SWORD if player.crown_rank > 0 else Storybook.Icon.FIST, Storybook.Icon.STAFF, Storybook.Icon.WAVE]
 	for i in 3:
 		var point := Vector2(21 + i * 86, 0)
 		var locked: bool = i == 2 and player.crown_rank < 2

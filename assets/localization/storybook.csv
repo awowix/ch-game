@@ -227,16 +227,16 @@ TUTOR_SPRINT,Hold Shift to run where the camera looks.,Удерживай Shift 
 TUTOR_JUMP,Jump over an obstacle.,Перепрыгни препятствие.,Кедергіден секіріп өт.
 TUTOR_DODGE,Dodge to evade an attack.,"Сделай уклонение, чтобы избежать удара.",Соққыдан жалтарып көр.
 TUTOR_MELEE,Face the dummy and strike.,Встань лицом к манекену и ударь.,"Нысанаға бет бұрып, соққы жаса."
-TUTOR_SELECT,Scroll down to select ice magic.,"Прокрути колёсико вниз, чтобы выбрать ледяную магию.",Мұз сиқырын таңдау үшін дөңгелекті төмен айналдыр.
-TUTOR_SNOW,Point at the dummy and cast ice.,Наведи курсор на манекен и примени магию.,"Меңзерді нысанаға апарып, мұз сиқырын қолдан."
+TUTOR_SELECT,Scroll down to draw the ice staff.,"Прокрути колёсико вниз, чтобы достать ледяной посох.",Мұз таяғын алу үшін дөңгелекті төмен айналдыр.
+TUTOR_SNOW,Point at the dummy and fire the staff with LMB.,Наведи курсор на манекен и выстрели из посоха ЛКМ.,"Меңзерді нысанаға апарып, сол жақ батырмамен мұз ат."
 TUTOR_INTERACT,Approach the marker and press E to interact.,Подойди к отметке и нажми E.,"Белгіге жақындап, E пернесін бас."
 TUTOR_MARKER,Touch the training marker,Коснуться учебной отметки,Жаттығу белгісіне қол тигізу
 BOOK_MOVEMENT,On the Trail,В пути,Жолда
 BOOK_COMBAT,In Battle,В бою,Шайқаста
 BOOK_INTERACT,"Talk, examine and collect.","Говори, осматривай и подбирай.","Сөйлес, зертте және жина."
 BOOK_MELEE,Select fists or the sword.,Выбери кулаки или меч.,Жұдырықты не қылышты таңда.
-BOOK_MAGIC,Select ice magic.,Выбери ледяную магию.,Мұз сиқырын таңда.
-BOOK_WAVE,Cast Frost Wave after the second shard.,Примени Ледяную волну после второго осколка.,Екінші сынықтан соң Аяз толқынын қолдан.
+BOOK_MAGIC,Draw the ice staff.,Достань ледяной посох.,Мұз таяғын ал.
+BOOK_WAVE,Strike with the staff after the second shard.,Вызови волну посохом после второго осколка.,Екінші сынықтан соң таяқпен Аяз толқынын шақыр.
 BOOK_WINDOWS,"World Map, inventory and pause.","Карта мира, инвентарь и пауза.","Әлем картасы, қоржын және үзіліс."
 UI_WHEEL_UP,Wheel ↑,Колесо ↑,Дөңгелек ↑
 UI_WHEEL_DOWN,Wheel ↓,Колесо ↓,Дөңгелек ↓

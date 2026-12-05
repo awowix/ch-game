@@ -5,6 +5,7 @@ const PAPER := preload("res://assets/ui/main_menu/parchment.png")
 const NIGHT := preload("res://assets/ui/storybook/dark-card.svg")
 const SLOT := preload("res://assets/ui/storybook/slot.svg")
 const BRUSH := preload("res://assets/ui/main_menu/selection.png")
+const STAFF_ICON := preload("res://assets/ui/storybook/frostwood_staff.svg")
 const ICONS := preload("res://assets/ui/storybook/icons.png")
 const MOVES := preload("res://assets/ui/storybook/movement.png")
 const BOOK := preload("res://assets/ui/storybook/book.png")
@@ -14,12 +15,14 @@ const CURSORS := [
 	preload("res://assets/ui/storybook/magic_cursor.svg"),
 ]
 
-enum Icon { HEART, SHARD, EMPTY_SHARD, FIST, SWORD, ICE, WAVE, SCROLL, CROWN }
+enum Icon { HEART, SHARD, EMPTY_SHARD, FIST, SWORD, ICE, WAVE, SCROLL, CROWN, STAFF }
 static var _icons: Dictionary[int, AtlasTexture] = {}
 static var _cursor := -1
 static var _moves: Dictionary[int, AtlasTexture] = {}
 
 static func icon(index: int) -> Texture2D:
+	if index == Icon.STAFF:
+		return STAFF_ICON
 	if not _icons.has(index):
 		var atlas := AtlasTexture.new()
 		atlas.atlas = ICONS

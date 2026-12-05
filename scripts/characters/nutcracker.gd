@@ -6,6 +6,7 @@ signal boss_status(title: String, current: int, maximum: int)
 enum State { APPROACH, WINDUP, RECOVER, TRANSFORM, DEAD }
 enum Strike { CUT, HEAVY, COMBO, BERSERK, SLAM }
 
+const Recovery := preload("res://scripts/characters/ground_recovery.gd")
 const Steering := preload("res://scripts/characters/ground_steering.gd")
 const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Sword := preload("res://assets/models/threshold_sword.glb")
@@ -39,6 +40,7 @@ var _strike := Strike.CUT
 var _combo_left := 0
 var _frost_time := 0.0
 var _steering := Steering.new()
+var _ground_recovery := Recovery.new()
 var _growth_waiting := false
 var _growth_space := Vector3.INF
 var _growth := 1.0
@@ -56,6 +58,7 @@ func _ready() -> void:
 	health.changed.connect(_announce_hp)
 	health.depleted.connect(_die)
 	body.shape = body.shape.duplicate()
+	_ground_recovery.fallback = HallGrowthPoint
 	for name_in_clip in [&"Idle", &"Walk", &"Run", &"CombatIdle"]:
 		animation.get_animation(name_in_clip).loop_mode = Animation.LOOP_LINEAR
 	_damage_meshes = visual.find_children("*", "MeshInstance3D", true, false)
@@ -124,6 +127,9 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 22.0 * delta
 	move_and_slide()
+	var capsule := body.shape as CapsuleShape3D
+	if _ground_recovery.update(self, delta, capsule.radius, capsule.height, agent.navigation_layers):
+		_steering = Steering.new()
 
 func receive_hit(amount: int, slow: float, _kind: StringName = &"") -> bool:
 	if not engaged or state in [State.DEAD, State.TRANSFORM] or amount <= 0:

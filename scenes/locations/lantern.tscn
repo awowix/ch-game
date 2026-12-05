@@ -25,7 +25,17 @@ size = Vector3(0.27, 0.32, 0.27)
 material = SubResource("Trim")
 size = Vector3(0.36, 0.095, 0.36)
 
+[sub_resource type="CylinderShape3D" id="PoleBounds"]
+height = 2.12
+radius = 0.135
+
 [node name="Lantern" type="Node3D"]
+
+[node name="PoleCollision" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="PoleCollision"]
+position = Vector3(0, 1.05, 0)
+shape = SubResource("PoleBounds")
 
 [node name="Pole" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.9, 0)

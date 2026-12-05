@@ -9,15 +9,15 @@ static func build(world: Node3D, id: String, bounds: AABB, large := false) -> vo
 	if not large:
 		_region(world, "WalkableGround", WALK_LAYER, _mesh(world, id, bounds, 0.75, 2.0))
 		return
-	var approach := AABB(Vector3(-18.2,-2,-48.15), Vector3(36.4,11,70.15))
-	var inside := AABB(Vector3(-9.6,-1.2,-68.5), Vector3(19.2,8,19.05))
+	var approach := AABB(Vector3(-18.2,-2,-41.9), Vector3(36.4,11,63.9))
+	var inside := AABB(Vector3(-9.6,-1.2,-73.1), Vector3(19.2,8,29.7))
 	_region(world, "CourtyardAndGallery", WALK_LAYER, _mesh(world, id, approach, 0.75, 2.0))
 	_region(world, "ThroneArena", WALK_LAYER, _mesh(world, id + "_arena", inside, 0.75, 2.0))
 	_region(world, "BerserkArena", BERSERK_LAYER, _mesh(world, id + "_berserk", inside, 1.50, 4.75))
 	var link := NavigationLink3D.new()
 	link.name = "ArenaDoorLink"
-	link.start_position = Vector3(0,0.25,-47.0)
-	link.end_position = Vector3(0,0.25,-50.55)
+	link.start_position = Vector3(0,0.25,-40.7)
+	link.end_position = Vector3(0,0.25,-44.2)
 	world.add_child(link)
 
 static func _mesh(world: Node3D, id: String, bounds: AABB, radius: float, height: float) -> NavigationMesh:

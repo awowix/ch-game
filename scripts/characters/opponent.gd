@@ -4,6 +4,7 @@ enum State { IDLE, CHASE, WINDUP, RECOVER, RETURN, DEAD }
 
 signal defeated
 
+const Recovery := preload("res://scripts/characters/ground_recovery.gd")
 const Steering := preload("res://scripts/characters/ground_steering.gd")
 const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Effects := preload("res://scripts/combat/frost_effects.gd")
@@ -17,6 +18,7 @@ var warning_line := ""
 var _warning_time := 0.0
 var _nav: NavigationAgent3D
 var _steering := Steering.new()
+var _ground_recovery := Recovery.new()
 var spawn_anchor := Vector3.INF
 var _place_on_navigation := true
 @export var opponent_name := "Страж"
@@ -45,6 +47,7 @@ func _ready() -> void:
 	health.changed.connect(_show_health)
 	health.depleted.connect(_die)
 	_show_health(health.current, health.maximum)
+	_ground_recovery.fallback = global_position
 	if not training_target:
 		_nav = NavigationAgent3D.new()
 		_nav.path_desired_distance = 0.48
@@ -72,6 +75,7 @@ func _physics_process(delta: float) -> void:
 			if candidate.is_finite():
 				global_position = candidate
 				home = candidate
+				_ground_recovery.fallback = candidate
 	var to_target := Vector3.ZERO
 	if is_instance_valid(target):
 		to_target = target.global_position - global_position
@@ -135,6 +139,10 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 20.0 * delta
 	move_and_slide()
+	if _ground_recovery.update(self, delta, 0.46, 1.78):
+		_steering = Steering.new()
+		state = State.RETURN
+		warrior.cancel_effects()
 	var speed := Vector2(get_real_velocity().x, get_real_velocity().z).length()
 	warrior.update_locomotion(delta, speed, is_on_floor(), state == State.CHASE and frost_time == 0.0)
 	strike_warning.visible = state == State.WINDUP
@@ -224,6 +232,7 @@ func _die() -> void:
 		fall.tween_property(visual, "scale", Vector3.ZERO, 0.25)
 		fall.tween_callback(queue_free)
 func reset_to_home() -> void:
+	_ground_recovery.last_floor = Vector3.INF
 	if state == State.DEAD:
 		return
 	global_position = home

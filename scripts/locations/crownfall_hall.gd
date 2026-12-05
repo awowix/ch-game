@@ -1,12 +1,15 @@
 extends Node3D
 
 const ENTRANCE := Vector3(0, 0, -29.0)
-const THRESHOLD := Vector3(0, 0, -48.8)
+const THRESHOLD := Vector3(0, 0, -42.5)
 const BOSS_START := Vector3(0, 0.07, -61.2)
-const SAFE_SPAWN := Vector3(0, 0.06, -47.0)
+const SAFE_SPAWN := Vector3(0, 0.06, -40.5)
 const THRONE_STEP := Vector3(-0.04, 1.66, -64.55)
 const THRONE_SEAT := Vector3(-0.04, 1.68, -66.38)
 const THRONE_INTERACT := Vector3(-0.04, 1.66, -65.31)
+
+const PAVERS := preload("res://assets/materials/crownfall_pavers.gdshader")
+const TIMBER := preload("res://assets/materials/storybook_timber.gdshader")
 
 var _gate: StaticBody3D
 var _gate_bounds: CollisionShape3D
@@ -23,6 +26,9 @@ func build() -> void:
 			add_child(model)
 			for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 				var label := String(mesh.name)
+				var center := (mesh.global_transform * mesh.get_aabb()).get_center()
+				if label.begins_with("Table_Dinner") or (label.begins_with("Chair") and center.z > -51.0 and center.z < -37.0):
+					mesh.global_position.z += 6.8
 				if label.begins_with("Throne"):
 					var pivot := Vector3(0, 1.66, -66.78)
 					var pose := mesh.global_transform
@@ -53,25 +59,64 @@ func build() -> void:
 	_gate_bounds.shape = box
 	_gate_bounds.disabled = true
 	_gate.add_child(_gate_bounds)
+	var timber: Array[Material] = []
+	for i in 3:
+		var board := ShaderMaterial.new()
+		board.shader = TIMBER
+		board.set_shader_parameter("wood_tone", Color("#502d2a").lightened(float(i) * 0.06))
+		timber.append(board)
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color("#b28750")
+	brass.roughness = 0.77
 	for side in [-1, 1]:
 		var frame := Node3D.new()
 		frame.position = Vector3(side * 9.12, 0, 0)
 		_gate.add_child(frame)
 		_leaves.append(frame)
-		var wood := Color("#502d2a")
-		var brass := Color("#b28750")
 		for i in 12:
 			var x: float = -side * (i * 0.76 + 0.38)
-			_plank(frame, Vector3(x, 0, 0), Vector3(0.74, 6.0, 0.21), wood.lightened(float(i % 3) * 0.06))
+			_plank(frame, Vector3(x, 0, 0), Vector3(0.74, 6.0, 0.21), timber[i % 3])
 		for y in [-2.55, -1.50, 1.50, 2.55]:
 			_plank(frame, Vector3(-side * 4.55, y, 0.12), Vector3(9.10, 0.16, 0.16), brass)
 		frame.rotation.y = side * PI / 2.0
 	for side in [-1.0, 1.0]:
 		_lamp(Vector3(side * 6.3, 3.20, -36), Color("#aabcdf"), 10.5, 3.6)
 		_lamp(Vector3(side * 6.1, 2.90, -48), Color("#ffb46e"), 11.5, 4.0)
-		_lamp(Vector3(side * 6.9, 3.4, -59), Color("#ffbd75"), 12.5, 4.8)
-	_lamp(Vector3(0, 6.8, -64.1), Color("#ffd490"), 12.5, 4.4)
+		_lamp(Vector3(side * 6.9, 3.4, -59), Color("#ffbd75"), 12.5, 3.2)
+	_lamp(Vector3(0, 6.8, -64.1), Color("#ffd490"), 12.5, 3.5)
 	_stair_ramp()
+	_extend_arena()
+
+func _extend_arena() -> void:
+	var stone := ShaderMaterial.new()
+	stone.shader = PAVERS
+	for side in [-1.0, 1.0]:
+		_platform("ArenaAisle", Vector3(5.35 * side, -0.151, -48.4), Vector3(6.65, 0.30, 12.25), stone)
+		_lamp(Vector3(side * 7.85, 3.8, -51.0), Color("#b0d6fa"), 11.0, 1.65)
+	# The original apse has a cutout in the floor mesh immediately behind the throne.
+	# Add a walkable stone terrace beneath the furnishings, with a solid return at its rear edge.
+	_platform("RearThroneTerrace", Vector3(0, 1.495, -69.62), Vector3(10.8, 0.28, 5.38), stone)
+	_platform("ApseBalustrade", Vector3(0, 2.26, -72.25), Vector3(11.0, 1.26, 0.34), stone)
+	for side in [-1.0, 1.0]:
+		_platform("ApseReturn", Vector3(side * 5.42, 2.16, -70.55), Vector3(0.29, 1.06, 3.45), stone)
+		_lamp(Vector3(side * 3.8, 3.2, -70.25), Color("#b9cfea"), 7.4, 1.6)
+
+func _platform(label: String, at: Vector3, span: Vector3, material: Material) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.position = at
+	add_child(body, true)
+	var bounds := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = span
+	bounds.shape = shape
+	body.add_child(bounds)
+	var surface := MeshInstance3D.new()
+	var brick := BoxMesh.new()
+	brick.size = span
+	surface.mesh = brick
+	surface.material_override = material
+	body.add_child(surface)
 
 func _floor_collision(ground: MeshInstance3D) -> void:
 	var raw := ground.mesh.get_faces()
@@ -83,7 +128,7 @@ func _floor_collision(ground: MeshInstance3D) -> void:
 		var highest := maxf(a.y, maxf(b.y, c.y))
 		var lowest := minf(a.y, minf(b.y, c.y))
 		var reaches_carpet := minf(a.x, minf(b.x, c.x)) < 1.5 and maxf(a.x, maxf(b.x, c.x)) > -1.5
-		var on_stairs := minf(a.z, minf(b.z, c.z)) < -60.05 and maxf(a.z, maxf(b.z, c.z)) > -65.0
+		var on_stairs := minf(a.z, minf(b.z, c.z)) < -60.05 and maxf(a.z, maxf(b.z, c.z)) > -65.0 and minf(a.z, minf(b.z, c.z)) >= -66.0
 		if reaches_carpet and on_stairs and highest > 0.055 and lowest < 1.60:
 			continue
 		filtered.append_array(PackedVector3Array([a,b,c]))
@@ -125,14 +170,11 @@ func set_sealed(sealed: bool, instant := false) -> void:
 		else:
 			create_tween().tween_property(_leaves[i], "rotation:y", target, 0.42).set_trans(Tween.TRANS_SINE)
 
-func _plank(host: Node3D, at: Vector3, size: Vector3, tone: Color) -> void:
+func _plank(host: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
 	var item := MeshInstance3D.new()
 	var shape := BoxMesh.new()
 	shape.size = size
 	item.mesh = shape
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tone
-	material.roughness = 0.77
 	item.material_override = material
 	item.position = at
 	host.add_child(item)

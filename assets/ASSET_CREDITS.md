@@ -54,3 +54,6 @@
 | Crownfall | [Winter Fortress](https://sketchfab.com/3d-models/winter-fortress-1439316e697f4bc8a1f193646e89b534), [Joshua Eiten](https://sketchfab.com/joshuu), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Используется [адаптированная внешняя крепость](models/crownfall_fortress.glb) с исходными цветами вершин. Тронный зал использует ресурс, указанный в разделе Phase III. |
 
 В каталоге загрузок `nature` моделей не было. В Frostwood используется уже существующая [ель проекта](models/frostwood_spruce.glb).
+
+
+[Посох из ясеня](models/frostwood_staff.glb) и [иконка](ui/storybook/frostwood_staff.svg) — оригинальные ресурсы RAT KING. Геометрия и материалы посоха созданы в Blender. Обновлённые позы используют существующий скелет и исходные клипы героя.

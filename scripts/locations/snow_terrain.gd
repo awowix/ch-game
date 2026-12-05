@@ -10,6 +10,7 @@ const CABIN_PATHS := [12.0, 4.9, -2.2]
 const SNOW_LIGHT := Color(0.73, 0.82, 0.89)
 const SNOW_SHADE := Color(0.56, 0.68, 0.77)
 const PACKED_SNOW := Color(0.54, 0.65, 0.71)
+const SURFACE_SHADER := preload("res://assets/materials/storybook_snow.gdshader")
 
 var _cabins: Array[Transform3D] = []
 var _fir_drifts: Array[Vector2] = []
@@ -42,7 +43,7 @@ func _cache_prop_positions() -> void:
 	for prop in get_parent().get_children():
 		if prop is not Node3D:
 			continue
-		if prop.scene_file_path.ends_with("/cottage.tscn"):
+		if prop.scene_file_path.ends_with("/cottage.tscn") or prop.scene_file_path.get_file().begins_with("medieval_house_"):
 			_cabins.append((transform.affine_inverse() * prop.transform).affine_inverse())
 		elif prop.scene_file_path.ends_with("/fir.tscn"):
 			var p: Vector3 = transform.affine_inverse() * prop.position
@@ -70,9 +71,11 @@ func _build_surface() -> ArrayMesh:
 			for index in [nw, ne, sw, ne, se, sw]:
 				tool.add_index(index)
 	tool.generate_normals()
-	var snow := StandardMaterial3D.new()
-	snow.vertex_color_use_as_albedo = true
-	snow.roughness = 0.96
+	var snow := ShaderMaterial.new()
+	snow.shader = SURFACE_SHADER
+	snow.set_shader_parameter("vertex_tint", 1.0)
+	snow.set_shader_parameter("lane_width", 1.46)
+	snow.set_shader_parameter("winding", 0.75)
 	tool.set_material(snow)
 	return tool.commit()
 

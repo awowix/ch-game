@@ -174,7 +174,7 @@ func _inventory() -> void:
 	var kit := HBoxContainer.new()
 	kit.alignment = BoxContainer.ALIGNMENT_CENTER
 	_column.add_child(kit)
-	for icon in [Storybook.Icon.SWORD if player.crown_rank > 0 else Storybook.Icon.FIST, Storybook.Icon.ICE, Storybook.Icon.WAVE]:
+	for icon in [Storybook.Icon.SWORD if player.crown_rank > 0 else Storybook.Icon.FIST, Storybook.Icon.STAFF, Storybook.Icon.WAVE]:
 		var item := Storybook.image(Storybook.icon(icon), Vector2(46, 46))
 		item.modulate = Color("#8c9aab") if icon == Storybook.Icon.WAVE and player.crown_rank < 2 else Color.WHITE
 		kit.add_child(item)

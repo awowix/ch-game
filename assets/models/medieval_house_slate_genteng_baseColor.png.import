@@ -2,15 +2,11 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vx2e1coxsbd8"
+uid="uid://b5ooj5mckxuxe"
 path.s3tc="res://.godot/imported/medieval_house_slate_genteng_baseColor.png-e1c6216c0ed271877d2ec097c2fa77a5.s3tc.ctex"
 metadata={
-"vram_texture": false
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
-}
-generator_parameters={
-"md5": "e14beff66de00e1c3e907d9893955676"
 }
 
 [deps]

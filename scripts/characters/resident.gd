@@ -3,6 +3,7 @@ extends CharacterBody3D
 enum State { IDLE, WALK, WORK, TALK, COMBAT, FOLLOW }
 
 const CaptionFont := preload("res://assets/ui/main_menu/Alegreya.ttf")
+const Recovery := preload("res://scripts/characters/ground_recovery.gd")
 const Steering := preload("res://scripts/characters/ground_steering.gd")
 const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Model := preload("res://assets/models/snow_guard.glb")
@@ -32,6 +33,10 @@ var _cooldown := 0.0
 var _cover_cooldown := 0.0
 var _steering := Steering.new()
 var _check_spawn := true
+var _ground_recovery := Recovery.new()
+var _search_wait := 0.0
+var _scan_angle := 0.0
+var _idle_clock := 0.0
 var _target: Node3D
 var _agent: NavigationAgent3D
 var _pose: Node3D
@@ -77,7 +82,9 @@ func _ready() -> void:
 	add_child(_caption)
 	_agent = NavigationAgent3D.new()
 	_agent.path_desired_distance = 0.48
-	_agent.target_desired_distance = 0.45
+	_agent.target_desired_distance = 0.50
+	_agent.radius = 0.38
+	_ground_recovery.fallback = global_position
 	add_child(_agent)
 
 func set_talking(on: bool) -> void:
@@ -94,6 +101,7 @@ func _physics_process(delta: float) -> void:
 		var candidate := LevelNavigation.safe_point(self, global_position, 0.38, 1.62, 1, player.global_position)
 		if candidate.is_finite():
 			global_position = candidate
+			_ground_recovery.fallback = candidate
 	_caption.text = tr(display_name)
 	_caption.visible = global_position.distance_squared_to(player.global_position) < 23.04
 	var desired := Vector3.ZERO
@@ -104,6 +112,12 @@ func _physics_process(delta: float) -> void:
 		desired = _follow(delta)
 		if is_instance_valid(_target):
 			face_at = _target.global_position - global_position
+		elif desired.length_squared() < 0.06:
+			_idle_clock -= delta
+			if _idle_clock <= 0.0:
+				_idle_clock = _rng.randf_range(1.8, 3.7)
+				_scan_angle = _rng.randf_range(-0.65, 0.65)
+			face_at = player.squad_heading.rotated(Vector3.UP, _scan_angle)
 	else:
 		desired = _walk_route(delta)
 		for opponent: Node3D in get_tree().get_nodes_in_group("opponents"):
@@ -121,6 +135,8 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= delta * 20.0
 	move_and_slide()
+	if _ground_recovery.update(self, delta, 0.38, 1.62):
+		_steering = Steering.new()
 	_pose.update_locomotion(delta, Vector2(velocity.x, velocity.z).length(), is_on_floor(), desired.length() > 3.0)
 
 func _walk_route(delta: float) -> Vector3:
@@ -162,40 +178,89 @@ func _follow(delta: float) -> Vector3:
 	_cooldown = maxf(0, _cooldown - delta)
 	_cover_cooldown = maxf(0, _cover_cooldown - delta)
 	if not player.active:
+		_target = null
 		return Vector3.ZERO
 	if _strike_wait > 0:
 		_strike_wait -= delta
 		if _strike_wait <= 0 and is_instance_valid(_target):
 			_strike(_target)
 		return Vector3.ZERO
-	_target = _closest_enemy() if army_enabled else null
-	var destination := player.global_position + formation
+	_search_wait -= delta
+	if _search_wait <= 0.0:
+		_target = _closest_enemy() if army_enabled else null
+		_search_wait = 0.36
+	var facing: Vector3 = player.squad_heading
+	var right := facing.cross(Vector3.UP)
+	var destination := player.global_position + right * formation.x - facing * formation.z
 	state = State.FOLLOW
+	var stop_radius := 0.86
 	if is_instance_valid(_target):
 		state = State.COMBAT
 		var offset := _target.global_position - global_position
-		var attack_distance := 7.0 if _ranged else 2.05
+		var attack_distance := 7.0 if _ranged else 1.88
 		if offset.length() < attack_distance and _clear_path(_target):
 			if _cooldown == 0:
 				var clip := &"FrostCast" if _ranged else &"GuardStrike"
 				_pose.play_action(clip)
 				_strike_wait = _pose.contact_time(clip)
 				_cooldown = 1.22
-			return Vector3.ZERO
-		destination = _target.global_position
-	if global_position.distance_to(destination) < 0.95:
-		return Vector3.ZERO
-	return _steering.direction(self, _agent, destination, delta) * (7.4 if global_position.distance_to(player.global_position) > 6.8 else 3.0)
+				return Vector3.ZERO
+			return _squad_spacing() * 1.3
+		var approach := global_position - _target.global_position
+		approach.y = 0.0
+		if approach.length_squared() < 0.04:
+			approach = -facing
+		var flank := -0.46 if role == "warrior" else (0.5 if role == "watch" else 0.0)
+		destination = _target.global_position + approach.normalized().rotated(Vector3.UP, flank) * (4.5 if _ranged else 1.24)
+		stop_radius = 0.38
+	var separation := _squad_spacing()
+	var remaining := (global_position - destination) * Vector3(1, 0, 1)
+	if remaining.length() < stop_radius:
+		return separation * 1.2
+	var direction := _steering.direction(self, _agent, destination, delta)
+	if direction.is_zero_approx():
+		return separation * 1.1
+	var gap := global_position.distance_to(player.global_position)
+	var pace := minf(7.1 if gap > 6.8 else 4.45, 1.6 + remaining.length() * 1.45)
+	var desired := (direction + separation * 0.72).normalized() * pace
+	if test_move(global_transform, desired * delta * 2.0):
+		return direction * pace
+	return desired
+
+func _squad_spacing() -> Vector3:
+	var push := Vector3.ZERO
+	for unit: Node3D in get_tree().get_nodes_in_group("allies"):
+		if unit == self:
+			continue
+		var away := (global_position - unit.global_position) * Vector3(1, 0, 1)
+		var distance := away.length()
+		if distance < 1.5:
+			push += away.normalized() * (1.5 - distance)
+	var from_player := (global_position - player.global_position) * Vector3(1, 0, 1)
+	if from_player.length() < 1.42:
+		push += from_player.normalized() * (1.42 - from_player.length()) * 1.2
+	return push.limit_length(1.0)
 
 func _closest_enemy() -> Node3D:
 	var best: Node3D
-	var distance := 9.0
+	var score := INF
 	for candidate: Node3D in get_tree().get_nodes_in_group("opponents"):
-		if candidate.is_in_group("duelists") or candidate.is_in_group("boss"):
+		if candidate.is_in_group("duelists") or candidate.is_in_group("boss") or candidate.training_target:
 			continue
-		var measure := candidate.global_position.distance_to(player.global_position)
-		if measure < distance:
-			distance = measure
+		var protected_distance := candidate.global_position.distance_to(player.global_position)
+		var own_distance := candidate.global_position.distance_to(global_position)
+		if protected_distance > 13.0 or own_distance > 15.0:
+			continue
+		var rank := protected_distance * (0.85 if role == "watch" else 0.41) + own_distance * (0.65 if _ranged else 1.0)
+		if _ranged and _clear_path(candidate):
+			rank -= 2.0
+		for ally: Node3D in get_tree().get_nodes_in_group("allies"):
+			if ally != self and ally._target == candidate:
+				rank += 3.2
+		if candidate == _target:
+			rank -= 0.9
+		if rank < score:
+			score = rank
 			best = candidate
 	return best
 
@@ -230,6 +295,8 @@ func reset_formation(at: Vector3) -> void:
 	_cover_cooldown = 0.0
 	_steering = Steering.new()
 	_check_spawn = true
+	_ground_recovery.fallback = at
+	_ground_recovery.last_floor = Vector3.INF
 	_pose.reset_to_idle()
 
 func cover_damage(hero: CharacterBody3D, damage: int) -> int:
