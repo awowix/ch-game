@@ -67,6 +67,9 @@ func _ready() -> void:
 			_open_gate()
 	else:
 		_show_lesson()
+	if progress.arrival_from_north and progress.story[0] >= 3:
+		player.global_position = ground.surface_point(road.global_position + Vector3(0, 0, 2.4), 0.06)
+	Journey.restore_player(player)
 	if not progress.guide_seen:
 		hud.open_guide(true)
 
@@ -142,10 +145,10 @@ func _show_lesson() -> void:
 		_set_objective(MOVE_PROMPTS[progress.step], $Courtyard.position)
 	elif progress.step == Progress.Step.MELEE:
 		dummy = _spawn_dummy(melee_spot, &"melee", 28)
-		_set_objective("ЛКМ · Ударь манекен", melee_spot.position)
+		_set_objective("MELEE_LESSON", melee_spot.position)
 	elif progress.step == Progress.Step.SNOW:
 		dummy = _spawn_dummy(snow_spot, &"snow", 22)
-		_set_objective("ПКМ · Попади по манекену снежным зарядом", snow_spot.position)
+		_set_objective("COLDEL_LESSON", snow_spot.position)
 
 func _spawn_dummy(spot: Marker3D, kind: StringName, hit_points: int) -> CharacterBody3D:
 	var opponent := Dummy.instantiate() as CharacterBody3D
@@ -178,7 +181,7 @@ func _on_guard_defeated() -> void:
 
 func _show_guards() -> void:
 	var total := guard_spawns.get_child_count()
-	_set_objective("Победи стражей у алтаря · %d / %d" % [total - guards_left, total], $Arena.position)
+	_set_objective(tr("Победи стражей у алтаря · %d / %d") % [total - guards_left, total], $Arena.position)
 
 func _set_objective(message: String, point: Vector3) -> void:
 	hud.set_objective(message)
@@ -188,7 +191,7 @@ func _set_objective(message: String, point: Vector3) -> void:
 func _on_death() -> void:
 	dead = true
 	var destination := "Respawn у ворот · Checkpoint" if goal != Goal.TUTORIAL else "Respawn во дворе. Выполненные уроки сохранены."
-	hud.show_result("Наследник пал", destination, "Respawn")
+	hud.show_result("DEFEAT", destination, "Respawn")
 
 func _on_respawn_requested() -> void:
 	if dead:

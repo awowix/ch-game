@@ -9,6 +9,7 @@ const Bolt := preload("res://scenes/combat/frost_bolt.tscn")
 var state := State.IDLE
 var display_name := ""
 var greeting := ""
+var friendly := false
 var uniform := Color.WHITE
 var stature := 1.0
 var role := ""
@@ -19,6 +20,7 @@ var allied := false
 var army_enabled := false
 var _waypoint := 0
 var _wait := 0.9
+var _rng := RandomNumberGenerator.new()
 var _ranged := false
 var _weapon := false
 var _strike_wait := 0.0
@@ -61,7 +63,9 @@ func _ready() -> void:
 	_caption.outline_size = 10
 	_caption.pixel_size = 0.0053
 	_caption.modulate = Color("#a2e6bf") if allied else Color("#fae5b9")
-	_caption.text = display_name
+	_rng.seed = hash(display_name)
+	_wait += _rng.randf_range(0.0, 1.1)
+	_caption.text = tr(display_name)
 	add_child(_caption)
 	_agent = NavigationAgent3D.new()
 	_agent.path_desired_distance = 0.48
@@ -78,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	if not visible or not is_instance_valid(player):
 		return
 	var near: bool = global_position.distance_to(player.global_position) <= 4.3
-	_caption.text = display_name + ("\n" + greeting if near and not allied and state != State.TALK else "")
+	_caption.text = tr(display_name) + ("\n" + tr("THANKS_ALLY" if friendly else greeting) if near and not allied and state != State.TALK else "")
 	_caption.visible = near or allied or role == "leader"
 	var desired := Vector3.ZERO
 	var face_at := Vector3.ZERO
@@ -90,6 +94,12 @@ func _physics_process(delta: float) -> void:
 			face_at = _target.global_position - global_position
 	else:
 		desired = _walk_route(delta)
+		for opponent: Node3D in get_tree().get_nodes_in_group("opponents"):
+			var separation := global_position - opponent.global_position
+			separation.y = 0.0
+			if separation.length_squared() > 0.03 and separation.length_squared() < 18.0:
+				desired = _walk_toward(global_position + separation.normalized() * 3.0, 2.4)
+				break
 	if face_at.length_squared() < 0.03:
 		face_at = desired
 	if face_at.length_squared() > 0.03:
@@ -118,10 +128,30 @@ func _walk_route(delta: float) -> Vector3:
 	offset.y = 0
 	if offset.length() <= 0.35:
 		_waypoint = (_waypoint + 1) % route.size()
-		_wait = 1.6
+		_wait = _rng.randf_range(1.4, 3.0)
 		return Vector3.ZERO
 	state = State.WALK
-	return offset.normalized() * 1.22
+	return _walk_toward(route[_waypoint], 1.22)
+
+func _walk_toward(destination: Vector3, pace: float) -> Vector3:
+	var navigation_map := _agent.get_navigation_map()
+	if NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		return Vector3.ZERO
+	if _agent.target_position.distance_squared_to(destination) > 0.65:
+		_agent.target_position = destination
+	var movement := _agent.get_next_path_position() - global_position
+	movement.y = 0
+	if movement.length_squared() < 0.015:
+		return Vector3.ZERO
+	var direction := movement.normalized()
+	for other: Node3D in get_tree().get_nodes_in_group("residents"):
+		if other == self or not other.visible:
+			continue
+		var away := global_position - other.global_position
+		away.y = 0
+		if away.length_squared() > 0.01 and away.length_squared() < 0.67:
+			direction += away.normalized() * 0.31
+	return direction.normalized() * pace
 
 func _follow(delta: float) -> Vector3:
 	_cooldown = maxf(0, _cooldown - delta)

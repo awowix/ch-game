@@ -35,7 +35,7 @@ func _ready() -> void:
 	for state_name: StringName in CLIPS:
 		if animation.has_animation(state_name):
 			clips.append(state_name)
-	clips.append_array([&"GuardStrike"] if carries_sword else [&"SwordSlash", &"FrostCast"])
+	clips.append_array([&"GuardStrike"] if carries_sword else [&"SwordSlash", &"FrostCast", &"Guard"])
 	for state_name: StringName in clips:
 		var clip := animation.get_animation(_animation_name(state_name))
 		var gait: bool = state_name in [&"Walk", &"Run"]
@@ -74,10 +74,24 @@ func _install_battle_library() -> void:
 			var bone := clip.track_get_path(index).get_concatenated_subnames()
 			clip.track_set_path(index, NodePath("%s:%s" % [path, bone]))
 		library.add_animation(clip_name, clip)
+	if not carries_sword:
+		var guard := Animation.new()
+		guard.length = 0.32
+		var cast := library.get_animation(&"FrostCast")
+		for index in cast.get_track_count():
+			var bone := cast.track_get_path(index).get_concatenated_subnames()
+			if bone not in ["Chest", "UpperArm.L", "Forearm.L", "Hand.L"]:
+				continue
+			var track := guard.add_track(Animation.TYPE_ROTATION_3D)
+			guard.track_set_path(track, cast.track_get_path(index))
+			guard.track_insert_key(track, 0.0, cast.rotation_track_interpolate(index, 0.0))
+			guard.track_insert_key(track, 0.19, cast.rotation_track_interpolate(index, 0.25))
+			guard.track_insert_key(track, 0.32, cast.rotation_track_interpolate(index, 0.25))
+		library.add_animation(&"Guard", guard)
 	animation.add_animation_library(&"battle", library)
 
 func _animation_name(state_name: StringName) -> StringName:
-	return StringName("battle/" + state_name) if BATTLE.has_animation(state_name) else state_name
+	return StringName("battle/" + state_name) if BATTLE.has_animation(state_name) or state_name == &"Guard" else state_name
 
 func _clip_node(clip_name: StringName, adjustable: bool) -> AnimationNode:
 	var clip := AnimationNodeAnimation.new()
@@ -91,7 +105,12 @@ func _clip_node(clip_name: StringName, adjustable: bool) -> AnimationNode:
 	blend.connect_node(&"output", 0, &"Speed")
 	return blend
 
-func update_locomotion(delta: float, speed: float, grounded: bool, sprinting: bool) -> void:
+func update_locomotion(delta: float, speed: float, grounded: bool, sprinting: bool, guard := false) -> void:
+	if guard:
+		_travel(&"Guard")
+		return
+	if _requested == &"Guard":
+		_action_time = 0.0
 	_action_time = maxf(_action_time - delta, 0.0)
 	if _action_time > 0.0:
 		return

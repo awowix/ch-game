@@ -18,3 +18,15 @@
 | [Превращение Щелкунчика](../scripts/characters/nutcracker.gd) | Оригинальные процедурные звук, частицы и камера Codex для RAT KING. |
 
 Новые сторонние модели, текстуры и аудиозаписи в кампанию не включены.
+
+
+## Phase II
+
+| Ресурс | Автор, лицензия и изменения |
+|---|---|
+| [Medieval Modular House](https://sketchfab.com/3d-models/medieval-modular-house-2caf046caf634215abff4a4e21dea1a0) | [abuhaniffah1230](https://sketchfab.com/abuhaniffah1230), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Из работы выделены два модуля черепичной кровли и модуль окна. Перенесено начало координат, текстуры ограничены 1024 px, модули встроены в оригинальные здания игры. Файлы: [крыша Железнолесья](models/ironwood_roof_module.glb), [крыша Ледяной Гавани](models/frosthaven_roof_module.glb), [оконный модуль](models/storybook_window_module.glb). |
+| [Щит Щитового Дозора](models/shieldwatch_shield.glb) | Оригинальные геометрия и материалы Codex для RAT KING, подготовленные в Blender 5.3. |
+| Стандартные шрифты интерфейса | Open Sans и резервные шрифты поставляются в Godot Engine. Сведения об авторах и лицензиях приведены в [Godot COPYRIGHT.txt](https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt). |
+| Рамки, герб, дороги и декор зимней кампании | Оригинальные элементы RAT KING. Интерфейс Winter Burrow использовался как стилистический ориентир. |
+
+Скачанные Crackshot.glb и throne.glb не включены в проект. Для этих конкретных копий не предоставлено подтверждение права на публикацию файлов. Загрузки nature, artifacts, weapons, props и toys были пустыми.

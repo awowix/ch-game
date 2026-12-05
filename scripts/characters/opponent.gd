@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 					if can_see and distance < 9.0:
 						_throw_frost()
 				elif can_see and distance < 1.9 and absf(to_target.y) < 1.15:
-					target.receive_hit(18)
+					target.receive_hit(18, 0.0, &"melee", self)
 				state = State.RECOVER
 				timer = 0.75
 		State.RECOVER:
@@ -140,7 +140,7 @@ func _clear_path(offset: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func _show_health(current: int, maximum: int) -> void:
-	status.text = "%s   %d / %d" % ["Манекен" if training_target else opponent_name, current, maximum]
+	status.text = "%s   %d / %d" % [tr("Манекен" if training_target else opponent_name), current, maximum]
 
 func _update_status_color(delta: float) -> void:
 	hit_flash = maxf(hit_flash - delta, 0.0)

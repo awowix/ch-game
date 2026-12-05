@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://crkat5qaokivm"
+
+[deps]
+
+files=["res://assets/localization/storybook.en.translation", "res://assets/localization/storybook.ru.translation", "res://assets/localization/storybook.kk.translation"]
+
+source_file="res://assets/localization/storybook.csv"
+dest_files=["res://assets/localization/storybook.en.translation", "res://assets/localization/storybook.ru.translation", "res://assets/localization/storybook.kk.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

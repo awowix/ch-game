@@ -11,8 +11,8 @@ const Effects := preload("res://scripts/combat/frost_effects.gd")
 const Cracks := preload("res://scripts/combat/king_cracks.gdshader")
 const Shockwave := preload("res://scripts/combat/king_shockwave.gd")
 const Blade := preload("res://scripts/combat/blade_ribbon.gd")
-const PHASE_ONE := "PHASE I · THE FALSE KING"
-const PHASE_TWO := "PHASE II · BROKEN KING"
+const PHASE_ONE := "Phase I · The False King"
+const PHASE_TWO := "Phase II · Broken King"
 const FIRST_PATTERN := [Strike.CUT, Strike.HEAVY, Strike.COMBO]
 const SECOND_PATTERN := [Strike.BERSERK, Strike.SLAM, Strike.HEAVY, Strike.SLAM]
 
@@ -168,7 +168,7 @@ func _impact(distance: float, flat: Vector3, height: float) -> void:
 		var ray := PhysicsRayQueryParameters3D.create(eye, target.global_position + Vector3.UP, 1)
 		if in_arc and get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 			var heavy := _strike == Strike.HEAVY or _strike == Strike.BERSERK
-			target.receive_hit((39 if heavy else 27) if phase == 2 else (31 if heavy else 20))
+			target.receive_hit((39 if heavy else 27) if phase == 2 else (31 if heavy else 20), 0.0, &"melee", self)
 	if _combo_left > 0:
 		_combo_left -= 1
 		_begin_windup()

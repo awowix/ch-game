@@ -1,5 +1,7 @@
 extends Node3D
 
+const Interaction := preload("res://scripts/locations/interaction.gd")
+
 var next_chapter: int
 var player: CharacterBody3D
 var passage_open := false
@@ -28,6 +30,7 @@ func _ready() -> void:
 	_sign.pixel_size = 0.008
 	add_child(_sign)
 	_update_sign()
+	Interaction.register(self, "OPEN_GATE", func() -> void: Journey.cross_road(next_chapter, player), func() -> bool: return passage_open, 2.4)
 
 func set_open() -> void:
 	passage_open = true
@@ -38,7 +41,7 @@ func _update_sign() -> void:
 		return
 	_door.visible = not passage_open
 	_door.get_node("Shape").set_deferred("disabled", passage_open)
-	_sign.text = Journey.NAMES[next_chapter] + ("  →" if passage_open else " · закрыто")
+	_sign.text = tr(Journey.NAMES[next_chapter]) + ("  →" if passage_open else " · " + tr("LOCKED"))
 	_sign.modulate = Color("#f1d299") if passage_open else Color("#b7c2cc")
 
 func _physics_process(_delta: float) -> void:

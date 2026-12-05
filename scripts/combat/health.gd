@@ -14,6 +14,13 @@ func damage(amount: int) -> bool:
 	if current == 0:
 		depleted.emit()
 	return true
+func heal(amount: int) -> bool:
+	if current <= 0 or current >= maximum or amount <= 0:
+		return false
+	current = mini(maximum, current + amount)
+	changed.emit(current, maximum)
+	return true
+
 func restore() -> void:
 	current = maximum
 	changed.emit(current, maximum)

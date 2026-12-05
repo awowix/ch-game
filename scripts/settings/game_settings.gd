@@ -12,19 +12,31 @@ var volume := 0.85
 var mouse_sensitivity: float = 1.0
 var fullscreen := false
 var quality := 1
+const LANGUAGES := ["en", "ru", "kk"]
+var language := "en"
 
 var _save_timer := Timer.new()
 var _dirty := false
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_save_timer.one_shot = true
 	_save_timer.wait_time = 0.25
 	_save_timer.timeout.connect(flush)
 	add_child(_save_timer)
 	_load()
+	TranslationServer.set_locale(language)
 	_apply_volume()
 	_apply_graphics()
 	_apply_window_mode()
+
+func set_language(locale: String) -> void:
+	if not LANGUAGES.has(locale):
+		return
+	language = locale
+	TranslationServer.set_locale(locale)
+	_dirty = true
+	flush()
 
 func set_volume(value: float) -> void:
 	volume = clampf(value, 0.0, 1.0)
@@ -51,6 +63,7 @@ func flush() -> bool:
 		return true
 	_save_timer.stop()
 	var config := ConfigFile.new()
+	config.set_value("interface", "language", language)
 	config.set_value("audio", "volume", volume)
 	config.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
 	config.set_value("display", "fullscreen", fullscreen)
@@ -73,6 +86,9 @@ func _load() -> void:
 		if result != ERR_FILE_NOT_FOUND:
 			push_warning("Unable to read RAT KING settings: %s" % error_string(result))
 		return
+	var saved_language: Variant = config.get_value("interface", "language", "en")
+	if saved_language is String and LANGUAGES.has(saved_language):
+		language = saved_language
 	volume = _read_number(config.get_value("audio", "volume", volume), volume, 0.0, 1.0)
 	mouse_sensitivity = _read_number(config.get_value("controls", "mouse_sensitivity", mouse_sensitivity), mouse_sensitivity, MIN_SENSITIVITY, MAX_SENSITIVITY)
 	var saved_mode: Variant = config.get_value("display", "fullscreen", fullscreen)
@@ -96,6 +112,7 @@ func _apply_window_mode() -> void:
 func _apply_graphics() -> void:
 	var root := get_tree().root
 	root.msaa_3d = MSAA_LEVELS[quality]
+	root.scaling_3d_scale = [0.72, 0.88, 1.0][quality]
 	root.positional_shadow_atlas_size = SHADOW_SIZES[quality]
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZES[quality], true)
 

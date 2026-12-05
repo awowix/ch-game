@@ -82,7 +82,7 @@ content_margin_right = 11.0
 border_width_right = 1
 content_margin_bottom = 5.0
 border_width_bottom = 1
-border_color = Color(0.93, 0.78, 0.53, 1)
+border_color = Color(0.39, 0.18, 0.16, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_left = 6
@@ -90,7 +90,7 @@ corner_radius_bottom_right = 6
 
 [sub_resource type="StyleBoxFlat" id="Focus"]
 draw_center = false
-border_color = Color(0.93, 0.78, 0.53, 1)
+border_color = Color(0.39, 0.18, 0.16, 1)
 border_width_left = 2
 border_width_right = 2
 border_width_bottom = 2
@@ -219,14 +219,14 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Справочник управления"
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Intro" type="Label" parent="Screen/Guide/Card/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Освой навыки наследника в Снежном Пороге."
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.65, 0.82, 0.94, 1)
+theme_override_colors/font_color = Color(0.30, 0.30, 0.22, 1)
 
 [node name="Controls" type="GridContainer" parent="Screen/Guide/Card/Content"]
 layout_mode = 2
@@ -240,7 +240,7 @@ theme_override_font_sizes/font_size = 17
 text = "WASD · Мышь"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Description0" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
@@ -254,7 +254,7 @@ theme_override_font_sizes/font_size = 17
 text = "Shift"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Description1" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
@@ -268,7 +268,7 @@ theme_override_font_sizes/font_size = 17
 text = "Пробел"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Description2" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
@@ -282,7 +282,7 @@ theme_override_font_sizes/font_size = 17
 text = "Ctrl"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Description3" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
@@ -296,26 +296,26 @@ theme_override_font_sizes/font_size = 17
 text = "ЛКМ"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Description4" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Ближний удар по противникам впереди"
+text = "ATTACK_GUIDE"
 mouse_filter = 2
 
 [node name="Key5" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "ПКМ · Q"
+text = "MODE_KEYS"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Description5" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Снежный заряд · Frost Wave после второго осколка"
+text = "MODE_GUIDE"
 mouse_filter = 2
 
 [node name="Key6" type="Label" parent="Screen/Guide/Card/Content/Controls"]
@@ -324,7 +324,7 @@ theme_override_font_sizes/font_size = 17
 text = "Cooldown"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Description6" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
@@ -335,15 +335,15 @@ mouse_filter = 2
 [node name="Key7" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Esc · F1 · M"
+text = "Esc · F1 · M · I · E · 1"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="Description7" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Курсор · справочник · карта мира"
+text = "MORE_GUIDE"
 mouse_filter = 2
 
 [node name="CloseGuide" type="Button" parent="Screen/Guide/Card/Content"]
@@ -386,7 +386,7 @@ text = ""
 mouse_filter = 2
 unique_name_in_owner = true
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
+theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 
 [node name="ResultMessage" type="Label" parent="Screen/Result/Card/Content"]
 layout_mode = 2

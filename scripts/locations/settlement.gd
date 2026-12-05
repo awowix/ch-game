@@ -6,6 +6,8 @@ const Guard := preload("res://scenes/characters/guard.tscn")
 const Overlay := preload("res://scripts/ui/journey_overlay.gd")
 const World := preload("res://scripts/locations/settlement_world.gd")
 const Road := preload("res://scripts/locations/road_exit.gd")
+const Chest := preload("res://scripts/locations/supply_chest.gd")
+const Interaction := preload("res://scripts/locations/interaction.gd")
 const Resident := preload("res://scripts/characters/resident.gd")
 const GUARD_POSITIONS := [Vector3(-3.4,0.05,-19),Vector3(3.4,0.05,-20),Vector3(-7.1,0.05,-23),Vector3(7.1,0.05,-24)]
 const LEADER_NAMES := ["", "Предводитель Бран", "Магистра Льдинка", "Капитан Седой"]
@@ -38,7 +40,7 @@ func _ready() -> void:
 	if chapter == 4 and _stage() >= 2:
 		checkpoint = Vector3(0,0.06,-17.1)
 	player = Hero.instantiate() as CharacterBody3D
-	player.position = checkpoint
+	player.position = Vector3(0, 0.06, -29.0) if Journey.progress.arrival_from_north else checkpoint
 	add_child(player)
 	hud = Hud.instantiate() as CanvasLayer
 	add_child(hud)
@@ -51,6 +53,7 @@ func _ready() -> void:
 	hud.respawn_requested.connect(_respawn)
 	hud.guide_toggled.connect(_guide_toggled)
 	player.set_crown_rank(Journey.progress.shards.size())
+	Journey.restore_player(player)
 	_marker = Label3D.new()
 	_marker.text = "◆"
 	_marker.modulate = Color("#ffe197")
@@ -66,9 +69,28 @@ func _ready() -> void:
 		road.next_chapter = chapter + 1
 		add_child(road)
 		_spawn_village()
+	var back := Road.new()
+	back.position = Vector3(0, 0, 20)
+	back.rotation.y = PI
+	back.next_chapter = chapter - 1
+	back.player = player
+	add_child(back)
+	back.set_open()
 	_spawn_followers()
 	if _stage() == 1:
 		_spawn_challenge()
+	var chest := Chest.new()
+	chest.id = "settlement_%d" % chapter
+	chest.artifact = ["HEARTHSTONE", "ICE_CHARM", "IRON_TOKEN", ""][chapter - 1]
+	chest.position = [Vector3(10, 0, -9), Vector3(-13, 0, -21), Vector3(9, 0, -24), Vector3(-12, 0, 10)][chapter - 1]
+	chest.player = player
+	chest.hud = hud
+	add_child(chest)
+	if chapter == 4:
+		var throne := Node3D.new()
+		throne.position = Vector3(0, 0.34, -30.45)
+		add_child(throne)
+		Interaction.register(throne, "CLAIM_THRONE", _claim_throne, func() -> bool: return _stage() == 3 and not Journey.progress.throne_claimed, 3.7)
 	_refresh_goal()
 
 func _stage() -> int:
@@ -84,22 +106,23 @@ func _spawn_village() -> void:
 			_resident("Сайка", "Мне обещали, что вернутся обозы.", "civilian", Vector3(7.7,0.04,-3.7), Color("#8d7859"), 0.83, Vector3(-1.2,0,1.9))
 			_resident("Старик Прут", "Твой отец всегда приходил пешком.", "civilian", Vector3(-5.1,0.04,11.1), Color("#727b92"), 0.87, Vector3(1.2,0,1.4))
 			for i in 4:
-				contestants.append(_resident("Воин " + ["Яр", "Рыж", "Берест", "Тис"][i], "Поединок решит спор.", "warrior", GUARD_POSITIONS[i] + Vector3(0,0,2.0), Color("#a47b5c"), 0.96, Vector3(0.9,0,1.0)))
+				contestants.append(_resident(tr("Воин ") + tr(["Яр", "Рыж", "Берест", "Тис"][i]), "Поединок решит спор.", "warrior", GUARD_POSITIONS[i] + Vector3(0,0,2.0), Color("#a47b5c"), 0.96, Vector3(0.9,0,1.0)))
 		2:
 			_resident("Лисса", "Лёд откликается на корону.", "mage", Vector3(-6.2,0.05,-4), Color("#6773b9"), 0.84, Vector3(1,0,1.1))
 			_resident("Тихон", "В трещинах слышно, как идёт весна.", "civilian", Vector3(6,0.05,5), Color("#527c9c"), 0.83, Vector3(-1.2,0,1.3))
 			for i in 3:
-				contestants.append(_resident("Маг " + ["Снегирь", "Кедр", "Капель"][i], "Испытание начнётся у алтаря.", "mage", GUARD_POSITIONS[i], Color("#6987cf"), 0.88, Vector3(0.8,0,1.1)))
+				contestants.append(_resident(tr("Маг ") + tr(["Снегирь", "Кедр", "Капель"][i]), "Испытание начнётся у алтаря.", "mage", GUARD_POSITIONS[i], Color("#6987cf"), 0.88, Vector3(0.8,0,1.1)))
 		3:
 			for i in 4:
 				var x := -7.0 if i % 2 == 0 else 7.0
-				_resident("Дозорный %d" % (i + 1), "Союзники идут этой дорогой.", "watch", Vector3(x,0.04,11.0-i*6.0), Color("#768c9d"), 0.94, Vector3(0,0,-2.8))
+				_resident(tr("Дозорный %d") % (i + 1), "Союзники идут этой дорогой.", "watch", Vector3(x,0.04,11.0-i*6.0), Color("#768c9d"), 0.94, Vector3(0,0,-2.8))
 			_resident("Смотрительница", "Казармы уже готовы принять воинов.", "civilian", Vector3(6,0.04,-5), Color("#8b795d"), 0.84, Vector3(1.3,0,0.3))
 
 func _resident(title: String, line: String, duty: String, at: Vector3, tone: Color, scale_factor: float, travel := Vector3.ZERO) -> CharacterBody3D:
 	var unit := Resident.new()
 	unit.display_name = title
 	unit.greeting = line
+	unit.friendly = _stage() == 3
 	unit.role = duty
 	unit.uniform = tone
 	unit.stature = scale_factor
@@ -108,6 +131,7 @@ func _resident(title: String, line: String, duty: String, at: Vector3, tone: Col
 	if not travel.is_zero_approx():
 		unit.route.assign([at + travel, at])
 	add_child(unit)
+	Interaction.register(unit, "TALK", _talk.bind(unit))
 	residents.append(unit)
 	return unit
 
@@ -129,21 +153,14 @@ func _spawn_followers() -> void:
 		add_child(follower)
 		allies.append(follower)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"interact") or dead or not player.active or Journey.traveling:
-		return
-	var nearest: CharacterBody3D
-	var distance := 2.75
-	for unit in residents:
-		if unit.visible and unit.global_position.distance_to(player.global_position) < distance:
-			nearest = unit
-			distance = unit.global_position.distance_to(player.global_position)
-	if nearest != null:
-		get_viewport().set_input_as_handled()
-		_talk(nearest)
-
 func _talk(unit: CharacterBody3D) -> void:
 	unit.set_talking(true)
+	if chapter == 1 and unit.display_name == "Кроха" and Journey.progress.collections.has("lost_toy") and not Journey.progress.collections.has("returned_toy"):
+		overlay.open_dialogue(unit.display_name, PackedStringArray(["TOY_THANKS"]), func() -> void:
+			unit.set_talking(false)
+			if Journey.progress.collect("returned_toy", "", 2):
+				hud.show_power_notice("CHEST_REWARD"))
+		return
 	if unit != leader:
 		overlay.open_dialogue(unit.display_name, PackedStringArray([unit.greeting]), unit.set_talking.bind(false))
 		return
@@ -184,6 +201,9 @@ func _spawn_challenge() -> void:
 		member.hide()
 	var count := 3 if chapter == 2 else 4
 	for i in count:
+		var opponent_id := "%d_try_%d" % [chapter, i]
+		if Journey.progress.defeated.has(opponent_id):
+			continue
 		var unit := Guard.instantiate() as CharacterBody3D
 		unit.position = GUARD_POSITIONS[i] + (Vector3(0,0,5.0) if chapter == 4 else Vector3.ZERO)
 		unit.target = player
@@ -196,9 +216,11 @@ func _spawn_challenge() -> void:
 			unit.add_to_group("duelists")
 		else:
 			_style_soldier(unit)
-		unit.defeated.connect(_defeat.bind(unit))
+		unit.defeated.connect(_defeat.bind(unit, opponent_id))
 		arena.add_child(unit)
 		opponents.append(unit)
+	if opponents.is_empty() and _stage() == 1:
+		_finish_challenge()
 
 func _style_soldier(unit: CharacterBody3D) -> void:
 	var costume := load("res://assets/models/nutcracker_king.glb") as PackedScene
@@ -212,13 +234,20 @@ func _style_soldier(unit: CharacterBody3D) -> void:
 	model.scale = Vector3.ONE * 0.81
 	rig.add_child(model)
 
-func _defeat(unit: CharacterBody3D) -> void:
+func _defeat(unit: CharacterBody3D, id: String) -> void:
 	opponents.erase(unit)
+	if not Journey.progress.defeated.has(id):
+		Journey.progress.defeated.append(id)
 	if opponents.is_empty() and _stage() == 1:
-		Journey.progress.set_stage(chapter, 2)
-		for member in contestants:
-			member.show()
+		_finish_challenge()
+	else:
+		Journey.progress.save()
 	_refresh_goal()
+
+func _finish_challenge() -> void:
+	Journey.progress.set_stage(chapter, 2)
+	for member in contestants:
+		member.show()
 
 func _award() -> void:
 	if not Journey.progress.award(chapter):
@@ -228,6 +257,8 @@ func _award() -> void:
 	player.celebrate_crown()
 	hud.show_power_notice(SHARD_NOTICES[chapter])
 	_spawn_followers()
+	for unit in residents:
+		unit.friendly = true
 	_refresh_goal()
 
 func _physics_process(_delta: float) -> void:
@@ -257,28 +288,39 @@ func _victory() -> void:
 	Journey.progress.set_stage(chapter, 3)
 	overlay.hide_boss()
 	_refresh_goal()
+
+func _claim_throne() -> void:
+	if not Journey.progress.claim_throne():
+		return
+	_refresh_goal()
 	var coronation := Camera3D.new()
 	add_child(coronation)
 	coronation.global_position = Vector3(4.6, 3.1, -22.2)
 	coronation.look_at(Vector3(0, 1.22, -30.3))
 	coronation.fov = 54.0
 	coronation.make_current()
+	player.warrior.reset_to_idle()
+	player.warrior.process_mode = Node.PROCESS_MODE_ALWAYS
+	var move_camera := coronation.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	move_camera.tween_property(coronation, "position", coronation.position + Vector3(-0.72, 0.32, -0.76), 2.4).set_trans(Tween.TRANS_SINE)
 	overlay.ending(func() -> void:
+		player.warrior.process_mode = Node.PROCESS_MODE_INHERIT
 		player.camera.make_current()
-		coronation.queue_free())
+		coronation.queue_free()
+		overlay.victory())
 
 func _refresh_goal() -> void:
 	var stage := _stage()
 	if chapter == 4:
 		match stage:
 			0: _objective("Войди в захваченный город вместе с союзниками", Vector3(0,0,2))
-			1: _objective("Разбей войско Щелкунчика · Осталось %d" % opponents.size(), Vector3(0,0,-15))
+			1: _objective(tr("Разбей войско Щелкунчика · Осталось %d") % opponents.size(), Vector3(0,0,-15))
 			2: _objective("Брось вызов Щелкунчику у трона", Vector3(0,0,-26))
-			3: _objective("Трон возвращён", Vector3.ZERO, false)
+			3: _objective("CAMPAIGN_COMPLETE" if Journey.progress.throne_claimed else "CLAIM_OBJECTIVE", Vector3(0, 0.34, -30.45), not Journey.progress.throne_claimed)
 		return
 	match stage:
 		0: _objective("Найди предводителя · E — разговор", leader.position)
-		1: _objective("Пройди испытание · Осталось %d" % opponents.size(), Vector3(0,0,-19))
+		1: _objective(tr("Пройди испытание · Осталось %d") % opponents.size(), Vector3(0,0,-19))
 		2: _objective("Вернись к предводителю · E", leader.position)
 		3:
 			road.set_open()
@@ -292,7 +334,7 @@ func _objective(copy: String, point: Vector3, show_marker := true) -> void:
 
 func _on_death() -> void:
 	dead = true
-	hud.show_result("Наследник пал", "Respawn · Вернуться к контрольной точке", "Respawn")
+	hud.show_result("DEFEAT", "Respawn · Вернуться к контрольной точке", "Respawn")
 
 func _respawn() -> void:
 	if not dead:

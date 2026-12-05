@@ -5,6 +5,7 @@ signal landed_hit(kind: StringName, target: Node3D)
 
 enum Attack { NONE, SWORD, FROST }
 
+const Interaction := preload("res://scripts/locations/interaction.gd")
 const Effects := preload("res://scripts/combat/frost_effects.gd")
 const FrostWave := preload("res://scripts/combat/frost_wave.gd")
 const FrostBolt := preload("res://scenes/combat/frost_bolt.tscn")
@@ -29,6 +30,13 @@ const LOOK_SENSITIVITY := 0.0028
 @onready var warrior := $Visual/Warrior
 
 var active := true
+var magic_selected := false
+var aim_has_target := false
+var nearby_interaction: Node3D
+var _interact_requested := false
+var blocking := false
+var shield_visual: Node3D
+const MAGIC_RANGE := 22.0
 var crown_rank := 0
 var _pending_attack := Attack.NONE
 var _contact_delay := 0.0
@@ -50,13 +58,26 @@ func _ready() -> void:
 	# The first-visit guide can pause before the spring arm has its first physics update.
 	camera.position.z = spring_arm.spring_length
 	health.depleted.connect(_on_depleted)
+	_mount_shield()
 	set_controls_captured(true)
+
+func _mount_shield() -> void:
+	var model := load("res://assets/models/shieldwatch_shield.glb") as PackedScene
+	if model == null:
+		return
+	var mount: BoneAttachment3D = warrior.palm.get_parent()
+	shield_visual = model.instantiate() as Node3D
+	mount.add_child(shield_visual)
+	shield_visual.position = Vector3(0, -0.12, 0.11)
+	shield_visual.rotation_degrees = Vector3(15, 0, 9)
+	shield_visual.hide()
 
 func set_controls_captured(captured: bool) -> void:
 	controls_captured = captured
 	capture_click_consumed = captured
 	if not captured:
 		was_sprinting = false
+		_interact_requested = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
 func _notification(what: int) -> void:
@@ -66,8 +87,11 @@ func _notification(what: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not active:
 		return
-	if event.is_action_pressed("ui_cancel"):
-		set_controls_captured(false)
+	if controls_captured and event.is_action_pressed(&"interact"):
+		_interact_requested = true
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and controls_captured and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		magic_selected = not magic_selected
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and not controls_captured:
 		set_controls_captured(true)
@@ -90,6 +114,16 @@ func _physics_process(delta: float) -> void:
 	var direction := orbit.transform.basis * Vector3(axes.x, 0, axes.y)
 	var grounded := is_on_floor()
 	var sprinting := captured and Input.is_action_pressed(&"sprint")
+	var should_block := captured and Journey.progress.shield and Input.is_action_pressed("snow") and grounded and not sprinting and dodge_time <= 0.0 and _pending_attack == Attack.NONE
+	if should_block and not blocking:
+		warrior.play_action(&"Guard")
+	blocking = should_block
+	if blocking:
+		face(-orbit.transform.basis.z)
+	if is_instance_valid(shield_visual):
+		shield_visual.visible = Journey.progress.shield and _pending_attack != Attack.FROST and not magic_selected or blocking
+		var target_rotation := Vector3(1.3, 0, -0.38) if blocking else Vector3(0.26, 0, 0.16)
+		shield_visual.rotation = shield_visual.rotation.lerp(target_rotation, minf(delta * 12.0, 1.0))
 	if sprinting:
 		var camera_yaw := orbit.rotation.y
 		if not was_sprinting:
@@ -105,10 +139,12 @@ func _physics_process(delta: float) -> void:
 		face(dodge_direction)
 		dodge_time = DODGE_DURATION
 		dodge_cooldown = 0.72
+		blocking = false
 		_cancel_attack()
 		warrior.play_action(&"Dodge")
 		performed.emit(&"dodge")
 	elif captured and grounded and Input.is_action_just_pressed("jump") and dodge_time == 0.0:
+		blocking = false
 		velocity.y = 6.4
 		if _pending_attack == Attack.NONE:
 			warrior.play_action(&"Jump")
@@ -117,8 +153,10 @@ func _physics_process(delta: float) -> void:
 	var desired := direction * (RUN_SPEED if sprinting else WALK_SPEED) * (0.72 if movement_slow > 0.0 else 1.0)
 	if dodge_time > 0.0:
 		desired = dodge_direction * 11.0
-	elif _pending_attack == Attack.NONE and not direction.is_zero_approx():
+	elif _pending_attack == Attack.NONE and not blocking and not direction.is_zero_approx():
 		face(direction)
+	if blocking:
+		desired *= 0.43
 	velocity.x = desired.x
 	velocity.z = desired.z
 	move_and_slide()
@@ -126,39 +164,72 @@ func _physics_process(delta: float) -> void:
 	if grounded and speed > 0.8 and dodge_time == 0.0:
 		performed.emit(&"sprint" if sprinting else &"walk")
 	_advance_attack(delta)
-	if captured and not capture_click_consumed and dodge_time == 0.0 and attack_cooldown == 0.0:
+	if captured and not blocking and not capture_click_consumed and dodge_time == 0.0 and attack_cooldown == 0.0:
 		if Input.is_action_just_pressed("melee"):
-			if direction.is_zero_approx():
+			if magic_selected:
 				face(-orbit.transform.basis.z)
-			_melee()
+				_cast_snow()
+			else:
+				if direction.is_zero_approx():
+					face(-orbit.transform.basis.z)
+				_melee()
 		elif crown_rank >= 2 and wave_cooldown == 0 and Input.is_action_just_pressed(&"frost_wave"):
 			_cast_wave()
-		elif Input.is_action_just_pressed("snow"):
-			face(-orbit.transform.basis.z)
-			_cast_snow()
+	if captured and Input.is_action_just_pressed(&"use_potion"):
+		_drink_potion()
+	nearby_interaction = Interaction.choose(self) if captured else null
+	if _interact_requested:
+		_interact_requested = false
+		if is_instance_valid(nearby_interaction):
+			nearby_interaction.action.call()
+	aim_has_target = captured and _aim().get("collider") is CharacterBody3D
 	capture_click_consumed = false
-	warrior.update_locomotion(delta, speed, is_on_floor(), sprinting)
+	warrior.update_locomotion(delta, speed, is_on_floor(), sprinting, blocking)
 
 func set_crown_rank(rank: int) -> void:
 	crown_rank = maxi(0, rank)
-	health.set_maximum(base_hp + HP_PER_SHARD * crown_rank)
+	health.set_maximum(base_hp + HP_PER_SHARD * crown_rank + (12 if Journey.progress.artifacts.has("HEARTHSTONE") else 0))
 	warrior.set_sword_visible(crown_rank > 0)
+
+func melee_power() -> int:
+	return MELEE_BASE + MELEE_PER_SHARD * crown_rank
+
+func magic_power() -> int:
+	return SNOW_BASE + SNOW_PER_SHARD * crown_rank + (8 if Journey.progress.artifacts.has("ICE_CHARM") else 0)
+
+func _drink_potion() -> void:
+	if Journey.progress.potions <= 0 or health.current >= health.maximum:
+		return
+	Journey.progress.potions -= 1
+	if not Journey.progress.save():
+		Journey.progress.potions += 1
+		return
+	health.heal(45)
+	Effects.burst(get_parent(), global_position + Vector3.UP * 0.55, 1.0, Effects.CROWN)
 
 func face(direction: Vector3) -> void:
 	visual.rotation.y = atan2(-direction.x, -direction.z)
 
-func receive_hit(amount: int, slow: float = 0.0, _kind: StringName = &"") -> bool:
+func receive_hit(amount: int, slow: float = 0.0, _kind: StringName = &"", attacker: Node3D = null) -> bool:
 	if not active or dodge_time > 0.0:
 		return false
 	movement_slow = maxf(movement_slow, slow)
 	var guarded := amount
+	if Journey.progress.artifacts.has("IRON_TOKEN"):
+		guarded = maxi(1, roundi(guarded * 0.88))
+	if blocking and is_instance_valid(attacker):
+		var approach := attacker.global_position - global_position
+		approach.y = 0
+		if not approach.is_zero_approx() and (-visual.global_basis.z).dot(approach.normalized()) >= 0.42:
+			guarded = maxi(1, roundi(guarded * 0.43))
+			Effects.burst(get_parent(), global_position + Vector3.UP * 1.03 - visual.global_basis.z * 0.58, 0.65, Effects.CROWN)
 	for escort in get_tree().get_nodes_in_group("allies"):
 		var reduced: int = escort.cover_damage(self, guarded)
 		if reduced < guarded:
 			guarded = reduced
 			break
 	var applied: bool = health.damage(guarded)
-	if applied and active and _pending_attack == Attack.NONE:
+	if applied and active and not blocking and _pending_attack == Attack.NONE:
 		warrior.play_action(&"Hit")
 	return applied
 
@@ -247,8 +318,20 @@ func _hit_melee_targets() -> void:
 			continue
 		var eye := global_position + Vector3.UP * 0.75
 		var query := PhysicsRayQueryParameters3D.create(eye, eye + offset, 1)
-		if get_world_3d().direct_space_state.intersect_ray(query).is_empty() and target.receive_hit(MELEE_BASE + MELEE_PER_SHARD * crown_rank, 0.0, &"melee"):
+		if get_world_3d().direct_space_state.intersect_ray(query).is_empty() and target.receive_hit(melee_power(), 0.0, &"melee"):
 			landed_hit.emit(&"melee", target)
+
+func _aim() -> Dictionary:
+	var rect := get_viewport().get_visible_rect()
+	var center := rect.position + rect.size * 0.5
+	var origin := camera.project_ray_origin(center)
+	var ray := camera.project_ray_normal(center)
+	var end := origin + ray * (MAGIC_RANGE + origin.distance_to(global_position))
+	var query := PhysicsRayQueryParameters3D.create(origin, end, 5, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {"position": end}
+	return hit
 
 func _release_snow() -> void:
 	var hand: Vector3 = warrior.palm.global_position
@@ -260,12 +343,15 @@ func _release_snow() -> void:
 		Effects.burst(get_parent(), cover.position, strength, Effects.ICE, cover.normal)
 		return
 	var forward := -visual.global_basis.z
-	var aim_point := global_position + forward * 14.0 + Vector3.UP * 0.93
+	var aim_point: Vector3 = _aim()["position"]
+	if hand.distance_to(aim_point) < 0.03:
+		return
 	var bolt := FrostBolt.instantiate()
 	bolt.position = get_parent().to_local(hand)
 	bolt.direction = (aim_point - hand).normalized()
 	bolt.source = self
-	bolt.damage = SNOW_BASE + SNOW_PER_SHARD * crown_rank
+	bolt.maximum_distance = minf(MAGIC_RANGE, hand.distance_to(aim_point) + 0.12)
+	bolt.damage = magic_power()
 	bolt.slow_duration = 2.0 + 0.9 * crown_rank
 	bolt.strength = strength
 	get_parent().add_child(bolt)
@@ -277,7 +363,7 @@ func _cast_wave() -> void:
 	warrior.play_action(&"FrostCast")
 	var wave := FrostWave.new()
 	wave.source = self
-	wave.damage = 24 + 7 * crown_rank
+	wave.damage = 24 + 7 * crown_rank + (8 if Journey.progress.artifacts.has("ICE_CHARM") else 0)
 	wave.position = get_parent().to_local(global_position + Vector3.UP * 0.15)
 	get_parent().add_child(wave)
 

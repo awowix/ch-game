@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const MainMenu := preload("res://scripts/ui/main_menu.gd")
+const Storybook := preload("res://scripts/ui/storybook.gd")
 const Map := preload("res://scripts/ui/journey_map.gd")
 var player: CharacterBody3D
 var chapter := 0
@@ -13,19 +15,105 @@ var _lines := PackedStringArray()
 var _caption: Label
 var _boss_bar: ProgressBar
 var _boss_title: Label
+var _summary: Label
+var _slots: RichTextLabel
+var _hint: Label
+var _crosshair: Label
+var _hud: CanvasLayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 9
+	_hud = player.get_parent().get_node_or_null("HUD")
+	if _hud == null:
+		_hud = player.get_parent().get("hud")
+	_make_status()
 	mini = Map.new()
 	mini.player = player
 	mini.chapter = chapter
 	add_child(mini)
+	mini.hide()
+	mini.set_process(false)
 	mini.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	mini.position = get_viewport().get_visible_rect().size * Vector2(1.0, 0) + Vector2(-167, 76)
 	mini.size = Vector2(140, 108)
 	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_viewport().size_changed.connect(_align_mini)
+
+func _make_status() -> void:
+	var top := PanelContainer.new()
+	top.theme = Storybook.skin()
+	add_child(top)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	top.offset_left = 22
+	top.offset_right = 256
+	top.offset_top = 82
+	_summary = Label.new()
+	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_summary.add_theme_font_size_override("font_size", 15)
+	top.add_child(_summary)
+	var bottom := PanelContainer.new()
+	bottom.theme = Storybook.skin()
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.offset_left = -435
+	bottom.offset_right = 435
+	bottom.offset_top = -82
+	bottom.offset_bottom = -12
+	_slots = RichTextLabel.new()
+	_slots.bbcode_enabled = true
+	_slots.fit_content = true
+	_slots.add_theme_font_size_override("normal_font_size", 16)
+	_slots.add_theme_font_size_override("bold_font_size", 16)
+	_slots.scroll_active = false
+	_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(_slots)
+	_hint = Label.new()
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_color_override("font_shadow_color", Color("#201422"))
+	_hint.add_theme_constant_override("outline_size", 6)
+	add_child(_hint)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_hint.offset_left = -200
+	_hint.offset_right = 200
+	_hint.offset_top = 24
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair = Label.new()
+	_crosshair.text = "·"
+	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_crosshair.add_theme_font_size_override("font_size", 34)
+	_crosshair.add_theme_constant_override("outline_size", 4)
+	add_child(_crosshair)
+	_crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_crosshair.offset_left = -12
+	_crosshair.offset_right = 12
+	_crosshair.offset_top = -20
+	_crosshair.offset_bottom = 20
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _process(_delta: float) -> void:
+	var interactive: bool = player.active and player.controls_captured and not get_tree().paused and not Journey.traveling
+	_summary.text = "%s   ◆ %d/3" % [tr(Journey.ROUTES[Journey.progress.route] if Journey.progress.route >= 0 else Journey.NAMES[chapter]), Journey.progress.shards.size()]
+	var melee := tr("SWORD" if player.crown_rank > 0 else "UNARMED")
+	var wave := "Q " + tr("FROST_WAVE")
+	if player.crown_rank < 2:
+		wave += " ×"
+	elif player.wave_cooldown > 0.0:
+		wave += " %.1fs" % player.wave_cooldown
+	var shield := tr("SHIELD") + (" ×" if not Journey.progress.shield else "")
+	var readout := "[center]%s   %s   [color=#654b37]%s   ·   %s   ·   1 %s ×%d[/color][/center]" % [
+		_slot("⚔ " + melee, not player.magic_selected), _slot("❄ " + tr("ICE_MAGIC"), player.magic_selected),
+		wave, "RMB " + shield, tr("POTION"), Journey.progress.potions]
+	if _slots.text != readout:
+		_slots.text = readout
+	_crosshair.visible = interactive
+	_crosshair.modulate = Color("#f2b573") if player.aim_has_target else Color("#fff1cb")
+	_hint.text = "E  ·  " + tr(player.nearby_interaction.prompt) if interactive and is_instance_valid(player.nearby_interaction) else ""
+
+func _slot(copy: String, selected: bool) -> String:
+	return "[color=#752f38][b]❯ %s[/b][/color]" % copy if selected else "[color=#594131]%s[/color]" % copy
 
 func _align_mini() -> void:
 	mini.position = Vector2(get_viewport().get_visible_rect().size.x - 167, 76)
@@ -54,16 +142,111 @@ func _next_line() -> void:
 	else:
 		_caption.text = _lines[_page]
 
+func _pause_menu() -> void:
+	_mode = &"pause"
+	_panel(Vector2(460, 460), Vector2(0.5, 0.5))
+	_label("PAUSED", 29, true)
+	_button("RESUME", _close)
+	_button("SETTINGS", func() -> void: _switch(_settings))
+	_button("CONTROLS", func() -> void:
+		_close()
+		if is_instance_valid(_hud):
+			_hud.open_guide())
+	_button("WORLD_MAP", func() -> void: _switch(_world_map))
+	_button("RESTART_CAMPAIGN", func() -> void: _confirm(false))
+	_button("MAIN_MENU", Journey.main_menu)
+	_button("EXIT_GAME", func() -> void: _confirm(true))
+	_pause_world()
+
+func _switch(next: Callable) -> void:
+	_card.hide()
+	_card.queue_free()
+	next.call()
+
+func _settings() -> void:
+	_mode = &"settings"
+	_panel(Vector2(500, 420), Vector2(0.5, 0.5))
+	_label("SETTINGS", 26, true)
+	MainMenu._add_language(_column)
+	_slider("VOLUME", GameSettings.volume, 0.0, 1.0, GameSettings.set_volume)
+	_slider("SENSITIVITY", GameSettings.mouse_sensitivity, 0.25, 2.0, GameSettings.set_mouse_sensitivity)
+	var fullscreen := CheckButton.new()
+	fullscreen.text = "FULLSCREEN"
+	fullscreen.button_pressed = GameSettings.fullscreen
+	fullscreen.toggled.connect(GameSettings.set_fullscreen)
+	_column.add_child(fullscreen)
+	var select := OptionButton.new()
+	for level in ["LOW", "MEDIUM", "HIGH"]:
+		select.add_item(level)
+	select.select(GameSettings.quality)
+	select.item_selected.connect(GameSettings.set_quality)
+	_column.add_child(select)
+	_button("BACK", func() -> void: _switch(_pause_menu))
+	_pause_world()
+
+func _slider(copy: String, value: float, low: float, high: float, change: Callable) -> void:
+	_label(copy, 17)
+	var range_control := HSlider.new()
+	range_control.min_value = low
+	range_control.max_value = high
+	range_control.step = 0.01
+	range_control.value = value
+	range_control.value_changed.connect(change)
+	_column.add_child(range_control)
+
+func _confirm(exiting: bool) -> void:
+	_switch(func() -> void:
+		_mode = &"confirm"
+		_panel(Vector2(470, 210), Vector2(0.5, 0.5))
+		_label("EXIT_GAME" if exiting else "RESTART_CAMPAIGN", 26, true)
+		_label("EXIT_CONFIRM" if exiting else "REPLACE_SAVE", 18)
+		_button("CONFIRM", func() -> void:
+			if exiting:
+				Journey.save_current()
+				GameSettings.flush()
+				get_tree().quit()
+			elif Journey.new_game() != OK:
+				_label("SAVE_ERROR", 17))
+		_button("CANCEL", func() -> void: _switch(_pause_menu)))
+
+func _inventory() -> void:
+	_mode = &"inventory"
+	_panel(Vector2(550, 390), Vector2(0.5, 0.5))
+	_label("INVENTORY", 27, true)
+	_label(tr("SHARDS") % Journey.progress.shards.size(), 19)
+	_label(tr("SWORD" if player.crown_rank > 0 else "UNARMED") + "   ·   " + tr("ICE_MAGIC") + ("   ·   " + tr("SHIELD") if Journey.progress.shield else ""), 18)
+	_label("HP %d / %d   ·   %s ×%d" % [player.health.current, player.health.maximum, tr("POTION"), Journey.progress.potions], 18)
+	_label(tr("STATS") % [player.melee_power(), player.magic_power()], 18)
+	if player.crown_rank == 3:
+		_label("RESTORED_CROWN", 18)
+	for id in Journey.progress.artifacts:
+		_label(id, 17)
+	_button("CLOSE", _close)
+	_pause_world()
+
 func _world_map() -> void:
 	_mode = &"map"
 	_panel(Vector2(790, 398), Vector2(0.5, 0.5))
-	_label("Дорога к короне", 26, true)
+	_label("WORLD_MAP", 26, true)
+	_label("◆ %d/3   %s" % [Journey.progress.shards.size(), tr(_hud.objective.text)] if is_instance_valid(_hud) else "◆ %d/3" % Journey.progress.shards.size(), 16)
 	var map := Map.new()
 	map.world_map = true
 	map.chapter = chapter
 	map.custom_minimum_size.y = 267
 	_column.add_child(map)
 	_button("M · Закрыть", _close)
+	_pause_world()
+
+func victory() -> void:
+	_mode = &"victory"
+	_panel(Vector2(580, 330), Vector2(0.5, 0.5))
+	_label("VICTORY", 40, true)
+	_label("CAMPAIGN_COMPLETE", 18)
+	var elapsed := int(Journey.progress.seconds)
+	_label(tr("RESULT_STATS") % [floori(elapsed / 60.0), elapsed % 60, Journey.progress.shards.size(), Journey.progress.artifacts.size()], 18)
+	_button("EXPLORE", _close)
+	_button("NEW_GAME", func() -> void: _confirm(false))
+	_button("MAIN_MENU", Journey.main_menu)
 	_pause_world()
 
 func ending(after: Callable = Callable()) -> void:
@@ -92,7 +275,7 @@ func show_boss(title: String, current: int, maximum: int) -> void:
 		style.bg_color = Color("#bd5360")
 		_boss_bar.add_theme_stylebox_override("fill", style)
 		layout.add_child(_boss_bar)
-	_boss_title.text = title
+	_boss_title.text = tr(title)
 	_boss_bar.max_value = maximum
 	_boss_bar.value = current
 	_boss_bar.get_parent().show()
@@ -107,20 +290,14 @@ func _panel(dimensions: Vector2, anchor: Vector2) -> void:
 	_card.anchor_right = anchor.x
 	_card.anchor_top = anchor.y
 	_card.anchor_bottom = anchor.y
-	_card.offset_left = -dimensions.x / 2
-	_card.offset_right = dimensions.x / 2
+	var viewport_size := get_viewport().get_visible_rect().size
+	var width := minf(dimensions.x, viewport_size.x - 36)
+	_card.offset_left = -width * 0.5
+	_card.offset_right = width * 0.5
 	_card.offset_top = -dimensions.y / 2
 	_card.offset_bottom = dimensions.y / 2
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#142637f9")
-	style.border_color = Color("#987b54")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(7)
-	style.content_margin_left = 24
-	style.content_margin_right = 24
-	style.content_margin_top = 17
-	style.content_margin_bottom = 15
-	_card.add_theme_stylebox_override("panel", style)
+	_card.theme = Storybook.skin()
+	_card.add_theme_stylebox_override("panel", Storybook.panel())
 	add_child(_card)
 	_column = VBoxContainer.new()
 	_column.add_theme_constant_override("separation", 12)
@@ -132,7 +309,7 @@ func _label(copy: String, font_size: int, gold := false) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", font_size)
 	if gold:
-		label.add_theme_color_override("font_color", Color("#f2d191"))
+		label.add_theme_color_override("font_color", Color("#713a35"))
 	_column.add_child(label)
 	return label
 
@@ -152,6 +329,7 @@ func _close() -> void:
 	var callback := _after
 	_after = Callable()
 	_mode = &""
+	_card.hide()
 	_card.queue_free()
 	get_tree().paused = false
 	if is_instance_valid(player) and player.active:
@@ -163,12 +341,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _mode == &"dialogue" and event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
 		_next_line()
-	elif _mode == &"map" and (event.is_action_pressed(&"world_map") or event.is_action_pressed(&"ui_cancel")):
+	elif (_mode == &"map" and event.is_action_pressed(&"world_map")) or (_mode == &"inventory" and event.is_action_pressed(&"inventory")):
 		get_viewport().set_input_as_handled()
 		_close()
-	elif _mode.is_empty() and event.is_action_pressed(&"world_map") and not get_tree().paused and player.active and not Journey.traveling:
+	elif not _mode.is_empty() and _mode != &"dialogue" and event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_world_map()
+		_close()
+	elif _mode.is_empty() and not get_tree().paused and player.active and not Journey.traveling:
+		if event.is_action_pressed(&"world_map"):
+			get_viewport().set_input_as_handled()
+			_world_map()
+		elif event.is_action_pressed(&"inventory"):
+			get_viewport().set_input_as_handled()
+			_inventory()
+		elif event.is_action_pressed(&"ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_pause_menu()
 
 func _exit_tree() -> void:
 	_after = Callable()

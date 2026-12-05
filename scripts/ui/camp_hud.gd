@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const Storybook := preload("res://scripts/ui/storybook.gd")
+
 signal respawn_requested
 signal guide_toggled(open: bool)
 
@@ -15,6 +17,19 @@ signal guide_toggled(open: bool)
 @onready var respawn_button: Button = %Respawn
 
 func _ready() -> void:
+	$Screen.theme = Storybook.skin()
+	for node: PanelContainer in [guide.get_node("Card"), result.get_node("Card"), objective.get_parent(), health_bar.get_parent().get_parent()]:
+		node.add_theme_stylebox_override("panel", Storybook.panel())
+	var main := Button.new()
+	main.text = "MAIN_MENU"
+	respawn_button.get_parent().add_child(main)
+	main.pressed.connect(Journey.main_menu)
+	var defense := Label.new()
+	defense.text = "BLOCK_GUIDE"
+	defense.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var guide_content := close_guide_button.get_parent()
+	guide_content.add_child(defense)
+	guide_content.move_child(defense, close_guide_button.get_index())
 	guide_button.pressed.connect(func() -> void: open_guide())
 	close_guide_button.pressed.connect(close_guide)
 	respawn_button.pressed.connect(func() -> void: respawn_requested.emit())
@@ -39,7 +54,7 @@ func show_power_notice(message: String) -> void:
 	box.add_theme_stylebox_override("panel", style.get_theme_stylebox("panel"))
 	var text := Label.new()
 	text.text = message
-	text.add_theme_color_override("font_color", Color("#f4daa1"))
+	text.add_theme_color_override("font_color", Color("#633d32"))
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(text)
 	screen.add_child(box)
@@ -73,10 +88,12 @@ func show_result(title: String, message: String, button_text: String) -> void:
 	result_message.text = message
 	respawn_button.text = button_text
 	result.show()
+	get_tree().paused = true
 	respawn_button.grab_focus()
 
 func hide_result() -> void:
 	result.hide()
+	get_tree().paused = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"show_guide") or (guide.visible and event.is_action_pressed(&"ui_cancel")):

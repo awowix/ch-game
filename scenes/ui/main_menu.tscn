@@ -288,16 +288,16 @@ mouse_filter = 2
 
 [node name="Start" type="Button" parent="Home"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(312, 56)
+custom_minimum_size = Vector2(312, 44)
 layout_mode = 2
 size_flags_horizontal = 0
 theme_type_variation = &"PrimaryButton"
-text = "Начать игру"
+text = "NEW_GAME"
 alignment = 0
 
 [node name="OpenSettings" type="Button" parent="Home"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(312, 56)
+custom_minimum_size = Vector2(312, 44)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "Настройки"
@@ -305,7 +305,7 @@ alignment = 0
 
 [node name="Quit" type="Button" parent="Home"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(312, 56)
+custom_minimum_size = Vector2(312, 44)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "Выход"

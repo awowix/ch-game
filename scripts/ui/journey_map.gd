@@ -51,17 +51,29 @@ func _area_point(point: Vector3) -> Vector2:
 func _draw_world() -> void:
 	var points := [Vector2(0.12,0.73),Vector2(0.31,0.48),Vector2(0.50,0.69),Vector2(0.70,0.42),Vector2(0.88,0.21)]
 	var font := ThemeDB.fallback_font
+	var ink := Color("#9d755c")
+	draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color("#b08a67"), false, 1)
 	for i in points.size() - 1:
-		draw_dashed_line(points[i] * size, points[i + 1] * size, Color("#869dae"), 2, 9)
+		var a: Vector2 = points[i] * size
+		var b: Vector2 = points[i + 1] * size
+		var bend := (a + b) * 0.5 + Vector2(3, 18 if i % 2 == 0 else -18)
+		draw_dashed_line(a, bend, ink, 2, 7)
+		draw_dashed_line(bend, b, ink, 2, 7)
+	var compass := Vector2(size.x * 0.13, size.y * 0.25)
+	draw_arc(compass, 21, 0, TAU, 32, ink, 1.0, true)
+	draw_colored_polygon(PackedVector2Array([compass + Vector2(0, -25), compass + Vector2(5, 0), compass + Vector2(0, 23), compass + Vector2(-5, 0)]), Color("#884d4e"))
+	for i in 7:
+		var foot := Vector2(size.x * (0.31 + i * 0.059), size.y * (0.26 + cos(i * 1.2) * 0.065))
+		draw_polyline(PackedVector2Array([foot + Vector2(-14, 6), foot + Vector2(0, -12), foot + Vector2(15, 6)]), ink, 1.2, true)
 	for i in points.size():
 		var point: Vector2 = points[i] * size
 		var complete: bool = Journey.progress.story[i] == 3
-		var tone := Color("#a5e3c4") if complete else (Color("#f1c97a") if i == chapter else Color("#8494a4"))
+		var tone := Color("#385747") if complete else (Color("#772b39") if i == chapter else Color("#6c605c"))
 		draw_circle(point, 11, tone)
-		draw_circle(point, 6, Color("#152737"))
-		var label: String = Journey.NAMES[i]
+		draw_circle(point, 6, Color("#e8d5a9"))
+		var label := tr(Journey.NAMES[i])
 		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		draw_string(font, Vector2(clampf(point.x - width * 0.5, 0.0, maxf(0.0, size.x - width)), point.y + 33), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, tone)
-		var status := "Пройдено" if complete else ("Ты здесь" if i == chapter else "Впереди")
+		var status := tr("CURRENT" if i == chapter else ("COMPLETED" if complete else ("OPEN" if i <= Journey.progress.furthest else "LOCKED")))
 		width = font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		draw_string(font, Vector2(clampf(point.x - width * 0.5, 0.0, maxf(0.0, size.x - width)), point.y + 55), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tone)
