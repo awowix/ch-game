@@ -36,7 +36,7 @@ static func crystal(color: Color, charge: float) -> MeshInstance3D:
 	instance.material_override = mat
 	return instance
 
-static func particles(amount: int, life: float, color: Color, speed: float, radius: float, size: float) -> GPUParticles3D:
+static func particles(amount: int, life: float, color: Color, speed: float, radius: float, size: float, additive := true) -> GPUParticles3D:
 	var node := GPUParticles3D.new()
 	node.amount = amount
 	node.lifetime = life
@@ -46,6 +46,8 @@ static func particles(amount: int, life: float, color: Color, speed: float, radi
 	node.visibility_aabb = AABB(Vector3(-5, -5, -5), Vector3(10, 10, 10))
 	node.draw_pass_1 = _shard_mesh()
 	node.material_override = _glow_material(Color.WHITE, true)
+	if not additive:
+		(node.material_override as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	m.emission_sphere_radius = radius
@@ -60,7 +62,7 @@ static func particles(amount: int, life: float, color: Color, speed: float, radi
 	m.scale_max = size
 	var tint := Gradient.new()
 	tint.offsets = PackedFloat32Array([0.0, 0.37, 1.0])
-	tint.colors = PackedColorArray([Color.WHITE, color, Color(color, 0.0)])
+	tint.colors = PackedColorArray([Color.WHITE if additive else color.lightened(0.15), color, Color(color, 0.0)])
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = tint
 	m.color_ramp = ramp

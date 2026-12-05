@@ -400,6 +400,7 @@ func _spawn_boss() -> void:
 			_refresh_goal())
 
 func _victory() -> void:
+	Soundtrack.set_berserk(false)
 	if Journey.progress.set_stage(chapter, 3, player.health.maximum):
 		player.health.restore()
 	overlay.hide_boss()
@@ -592,6 +593,7 @@ func _respawn() -> void:
 		if is_instance_valid(enemy):
 			enemy.reset_to_home()
 	if is_instance_valid(_boss) and _stage() != 3:
+		Soundtrack.set_berserk(false)
 		_boss.queue_free()
 		_boss = null
 		_boss_intro = false

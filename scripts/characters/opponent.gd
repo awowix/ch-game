@@ -147,19 +147,23 @@ func _physics_process(delta: float) -> void:
 	warrior.update_locomotion(delta, speed, is_on_floor(), state == State.CHASE and frost_time == 0.0)
 	strike_warning.visible = state == State.WINDUP
 
-func receive_hit(amount: int, slow: float, kind: StringName = &"") -> bool:
+func receive_hit(amount: int, slow: float, kind: StringName = &"", attacker: Node3D = null, impact := Vector3.INF) -> bool:
 	if training_target and required_hit != kind:
 		return false
 	if state == State.DEAD:
 		return false
 	if not training_target and state == State.IDLE:
 		state = State.CHASE
-	hit_flash = 0.18
 	frost_time = maxf(frost_time, slow)
 	var applied: bool = health.damage(amount)
+	if applied:
+		hit_flash = 0.18
 	if applied and warrior != null and state != State.WINDUP and state != State.DEAD:
 		warrior.play_action(&"Hit")
 	_refresh_frost_effect()
+	if applied:
+		var point := impact if impact.is_finite() else CombatFeedback.contact(self, attacker)
+		CombatFeedback.hit(self, frost_meshes, kind, point, state == State.DEAD, training_target)
 	return applied
 
 func _throw_frost() -> void:

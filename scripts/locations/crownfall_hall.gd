@@ -16,6 +16,7 @@ var _gate_bounds: CollisionShape3D
 var _leaves: Array[Node3D] = []
 
 func build() -> void:
+	add_to_group(&"stone_steps")
 	var entrance := "res://assets/models/crownfall_throne_room.glb"
 	if ResourceLoader.exists(entrance):
 		var source := load(entrance) as PackedScene
