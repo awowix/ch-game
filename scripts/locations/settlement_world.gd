@@ -292,14 +292,6 @@ func _banner(at: Vector3) -> void:
 	box(at + Vector3.DOWN * 0.70, Vector3(0.85, 0.09, 0.1), "trim")
 	box(at + Vector3.UP * 0.84, Vector3(1.23, 0.09, 0.13), "wood")
 
-func _tower(at: Vector3, height: float) -> void:
-	wall(at + Vector3.UP * height * 0.5, Vector3(3.1, height, 3.1))
-	wall(at + Vector3.UP * height, Vector3(3.6, 0.55, 3.6))
-	for x in [-1.24, 0.0, 1.24]:
-		for z in [-1.55, 1.55]:
-			box(at + Vector3(x, height + 0.48, z), Vector3(0.68, 0.61, 0.54), "stone")
-	_banner(at + Vector3(0, height * 0.58, 1.59))
-
 func _market(at: Vector3) -> void:
 	box(at + Vector3.UP * 0.46, Vector3(2.5, 0.92, 1.17), "wood", true)
 	for x in [-1.06, 1.06]:
@@ -527,11 +519,6 @@ func _fortress_approach() -> void:
 	add_child(castle)
 	castle.build(materials["accent"].albedo_color)
 	box(Vector3(0,-0.14,-27.9), Vector3(18,0.28,3.5), "stone", true)
-
-func _rack(at: Vector3) -> void:
-	box(at + Vector3.UP * 0.45, Vector3(2.8, 0.9, 0.4), "wood")
-	for x in [-0.85, 0.0, 0.85]:
-		box(at + Vector3(x, 1.15, 0.24), Vector3(0.41, 0.62, 0.12), "trim")
 
 func _mesh(geometry: Mesh, at: Vector3, tone: String) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()

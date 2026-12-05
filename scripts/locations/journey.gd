@@ -8,9 +8,7 @@ const SCENES := [
 	"res://scenes/locations/watch_village.tscn",
 	"res://scenes/locations/kingdom.tscn",
 ]
-const ROUTES := ["FOREST_ROAD", "MOUNTAIN_ROAD", "VALLEY_ROAD", "ROYAL_ROAD"]
 const NAMES := ["Снежный Порог", "Поселение воинов", "FORGOTTEN_DEPTHS", "FROSTWOOD", "Королевство Щелкунчика"]
-const FACTIONS := ["Воины", "Маги", "Стражи"]
 
 var progress := Progress.new()
 var traveling := false

@@ -16,6 +16,11 @@ var _caption: Label
 var _boss_bar: ProgressBar
 var _boss_title: Label
 var _scrim: ColorRect
+var _summary: Label
+var _weapon_frames: Array[TextureRect] = []
+var _last_magic_selected := false
+var _inventory_bar: PanelContainer
+var _crosshair: Label
 var _hint: Label
 var _hud: CanvasLayer
 var _ceremony_title: Label
@@ -44,6 +49,45 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_align_mini)
 
 func _make_status() -> void:
+	var top := PanelContainer.new()
+	top.theme = Storybook.skin()
+	add_child(top)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	top.offset_left = 22
+	top.offset_right = 256
+	top.offset_top = 82
+	_summary = Label.new()
+	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_summary.add_theme_font_size_override("font_size", 15)
+	top.add_child(_summary)
+	var bottom := PanelContainer.new()
+	_inventory_bar = bottom
+	bottom.name = "WeaponInventory"
+	bottom.theme = Storybook.skin()
+	bottom.add_theme_stylebox_override("panel", Storybook.inventory_bar())
+	bottom.custom_minimum_size = Vector2(254, 116)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.offset_left = -127
+	bottom.offset_right = 127
+	bottom.offset_top = -130
+	bottom.offset_bottom = -10
+	add_child(bottom)
+	var inventory_row := HBoxContainer.new()
+	inventory_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	inventory_row.add_theme_constant_override("separation", 12)
+	bottom.add_child(inventory_row)
+	_weapon_frames.clear()
+	inventory_row.add_child(_inventory_slot("res://assets/ui/icon_sword.svg", "SWORD", false))
+	inventory_row.add_child(_inventory_slot("res://assets/ui/icon_snow_staff.svg", "SNOW_STAFF", true))
+	_crosshair = Label.new()
+	_crosshair.name = "Crosshair"
+	_crosshair.text = "+"
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Storybook.ink(_crosshair, 26, Color.WHITE, 4)
+	add_child(_crosshair)
+	_crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Storybook.ink(_hint, 21, Color("#ffe1a5"))
@@ -69,8 +113,56 @@ func _process(_delta: float) -> void:
 		elif player.points_at_interaction():
 			cursor_mode = 1
 	Storybook.cursor(cursor_mode)
+	_summary.text = "%s   ◆ %d/3" % [tr(Journey.NAMES[chapter]), Journey.progress.shards.size()]
+	_update_weapon_inventory()
+	_crosshair.visible = interactive
+	_crosshair.modulate = Color("#f2b573") if is_instance_valid(player.hovered_enemy) else Color("#fff1cb")
 	_hint.text = "E  ·  " + tr(player.nearby_interaction.prompt) if interactive and is_instance_valid(player.nearby_interaction) else ("E  ·  " + tr("STAND_UP") if _resume_seat.is_valid() else "")
 
+func _select_inventory_weapon(magic: bool) -> void:
+	player.select_weapon(magic)
+	_update_weapon_inventory()
+
+## A clickable weapon slot: a frame that lights up for the selected weapon, with the weapon's icon.
+func _inventory_slot(icon_path: String, title: String, magic: bool) -> Control:
+	var slot := Button.new()
+	slot.flat = true
+	slot.focus_mode = Control.FOCUS_NONE
+	slot.tooltip_text = title
+	slot.custom_minimum_size = Vector2(92, 92)
+	slot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	slot.pressed.connect(_select_inventory_weapon.bind(magic))
+	var frame := TextureRect.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	frame.texture = load("res://assets/ui/inventory_slot_active.svg" if magic == player.magic_selected else "res://assets/ui/inventory_slot.svg")
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	slot.add_child(frame)
+	var icon := TextureRect.new()
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = load(icon_path)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 18
+	icon.offset_top = 18
+	icon.offset_right = -18
+	icon.offset_bottom = -18
+	frame.add_child(icon)
+	_weapon_frames.append(frame)
+	_last_magic_selected = player.magic_selected
+	return slot
+
+func _update_weapon_inventory() -> void:
+	if _weapon_frames.size() != 2:
+		return
+	var magic_selected: bool = player.magic_selected
+	if _last_magic_selected == magic_selected:
+		return
+	_last_magic_selected = magic_selected
+	_weapon_frames[0].texture = load("res://assets/ui/inventory_slot.svg") if magic_selected else load("res://assets/ui/inventory_slot_active.svg")
+	_weapon_frames[1].texture = load("res://assets/ui/inventory_slot_active.svg") if magic_selected else load("res://assets/ui/inventory_slot.svg")
 func _align_mini() -> void:
 	mini.position = Vector2(get_viewport().get_visible_rect().size.x - 167, 76)
 
@@ -100,7 +192,7 @@ func _next_line() -> void:
 
 func _pause_menu() -> void:
 	_mode = &"pause"
-	_panel(Vector2(460, 460), Vector2(0.5, 0.5))
+	_panel(Vector2(560, 620), Vector2(0.5, 0.5))
 	_label("PAUSED", 29, true)
 	_button("RESUME", _close)
 	_button("SETTINGS", func() -> void: _switch(_settings))
@@ -320,7 +412,8 @@ func _button(copy: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = copy
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.custom_minimum_size.x = 215
+	button.custom_minimum_size = Vector2(320, 52)
+	button.add_theme_font_size_override("font_size", 23)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_column.add_child(button)
 	button.pressed.connect(action)
@@ -329,10 +422,14 @@ func _button(copy: String, action: Callable) -> Button:
 	return button
 
 func _pause_world() -> void:
+	if is_instance_valid(_inventory_bar):
+		_inventory_bar.hide()
 	player.set_controls_captured(false)
 	get_tree().paused = true
 
 func _close() -> void:
+	if is_instance_valid(_inventory_bar):
+		_inventory_bar.show()
 	var callback := _after
 	_after = Callable()
 	_mode = &""
