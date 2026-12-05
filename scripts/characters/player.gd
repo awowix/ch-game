@@ -11,6 +11,8 @@ const FrostWave := preload("res://scripts/combat/frost_wave.gd")
 const FrostBolt := preload("res://scenes/combat/frost_bolt.tscn")
 const WALK_SPEED := 4.0
 const RUN_SPEED := 7.0
+const WALK_TURN_SPEED := 10.0
+const RUN_TURN_SPEED := 14.0
 const DODGE_DURATION := 0.24
 const GRAVITY := 20.0
 const MELEE_BASE := 28
@@ -40,6 +42,7 @@ var _attack_requested := false
 var _attack_cursor := Vector2.ZERO
 var _frost_target: Node3D
 var _frost_aim := Vector3.ZERO
+var _melee_direction := Vector3.ZERO
 var _wave_buffer := 0.0
 var _window_focused := true
 var _looking := false
@@ -60,8 +63,6 @@ var attack_cooldown := 0.0
 var wave_cooldown := 0.0
 var movement_slow := 0.0
 var dodge_direction := Vector3.ZERO
-var sprint_yaw := 0.0
-var was_sprinting := false
 
 func _ready() -> void:
 	add_to_group("hero")
@@ -82,7 +83,6 @@ func set_controls_captured(captured: bool) -> void:
 	_update_mouse_mode()
 
 func _clear_control_requests() -> void:
-	was_sprinting = false
 	_interact_requested = false
 	_attack_requested = false
 	_wave_buffer = 0.0
@@ -136,15 +136,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_attack_cursor = _look_cursor if _looking else event.position
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"frost_wave") and not event.is_echo():
-		if crown_rank >= 2 and wave_cooldown == 0.0:
-			_wave_buffer = 0.85
+		request_frost_wave()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"interact"):
 		_interact_requested = true
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"select_melee") or event.is_action_pressed(&"select_magic"):
-		magic_selected = event.is_action_pressed(&"select_magic")
-		performed.emit(&"select_magic" if magic_selected else &"select_melee")
+		select_weapon(event.is_action_pressed(&"select_magic"))
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and _looking:
 		var look_scale: float = LOOK_SENSITIVITY * GameSettings.mouse_sensitivity
@@ -153,6 +151,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.screen_relative.length_squared() >= 4.0:
 			performed.emit(&"look")
 
+func select_weapon(select_magic: bool) -> void:
+	if magic_selected == select_magic:
+		return
+	magic_selected = select_magic
+	performed.emit(&"select_magic" if magic_selected else &"select_melee")
+
+func request_frost_wave() -> void:
+	if not active or not controls_captured or crown_rank < 2 or wave_cooldown > 0.0:
+		return
+	_wave_buffer = maxf(_wave_buffer, 0.85)
 func _physics_process(delta: float) -> void:
 	if not active or cinematic:
 		return
@@ -163,21 +171,13 @@ func _physics_process(delta: float) -> void:
 	movement_slow = maxf(movement_slow - delta, 0.0)
 	var captured := controls_captured and _window_focused
 	var axes := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back") if captured else Vector2.ZERO
-	var direction := orbit.transform.basis * Vector3(axes.x, 0, axes.y)
 	var grounded := is_on_floor()
 	var sprinting := captured and Input.is_action_pressed(&"sprint")
-	if sprinting:
-		var camera_yaw := orbit.rotation.y
-		if not was_sprinting:
-			sprint_yaw = camera_yaw
-		else:
-			sprint_yaw = lerp_angle(sprint_yaw, camera_yaw, 1.0 - exp(-13.0 * delta))
-		direction = Vector3.FORWARD.rotated(Vector3.UP, sprint_yaw)
-	was_sprinting = sprinting
+	var direction := _movement_direction(axes, sprinting)
 	if not grounded:
 		velocity.y -= GRAVITY * delta
 	if captured and grounded and Input.is_action_just_pressed("dodge") and dodge_cooldown == 0.0:
-		dodge_direction = direction.normalized() if not direction.is_zero_approx() else -orbit.transform.basis.z
+		dodge_direction = -visual.global_basis.z
 		face(dodge_direction)
 		dodge_time = DODGE_DURATION
 		dodge_cooldown = 0.72
@@ -194,7 +194,7 @@ func _physics_process(delta: float) -> void:
 	if dodge_time > 0.0:
 		desired = dodge_direction * 11.0
 	elif _pending_attack == Attack.NONE and not direction.is_zero_approx():
-		face(direction)
+		_steer_toward(direction, delta, sprinting)
 	velocity.x = desired.x
 	velocity.z = desired.z
 	move_and_slide()
@@ -213,7 +213,7 @@ func _physics_process(delta: float) -> void:
 			if magic_selected:
 				_cast_snow(_attack_cursor)
 			else:
-				_melee()
+				_melee(_attack_cursor)
 	_wave_buffer = maxf(0.0, _wave_buffer - delta)
 	_attack_requested = false
 	nearby_interaction = Interaction.choose(self) if captured else null
@@ -236,6 +236,22 @@ func magic_power() -> int:
 
 func face(direction: Vector3) -> void:
 	visual.rotation.y = atan2(-direction.x, -direction.z)
+
+
+func _movement_direction(axes: Vector2, sprinting: bool) -> Vector3:
+	if axes.is_zero_approx():
+		return -visual.global_basis.z if sprinting else Vector3.ZERO
+	var direction := orbit.global_basis * Vector3(axes.x, 0.0, axes.y)
+	direction.y = 0.0
+	return direction.normalized()
+
+
+func _steer_toward(direction: Vector3, delta: float, sprinting: bool) -> void:
+	if direction.is_zero_approx():
+		return
+	var target_yaw := atan2(-direction.x, -direction.z)
+	var turn_speed := RUN_TURN_SPEED if sprinting else WALK_TURN_SPEED
+	visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
 
 func receive_hit(amount: int, slow: float = 0.0, _kind: StringName = &"", _attacker: Node3D = null) -> bool:
 	if not active or dodge_time > 0.0:
@@ -283,7 +299,14 @@ func respawn_at(point: Vector3) -> void:
 	active = true
 	set_controls_captured(true)
 
-func _melee() -> void:
+func _melee(cursor: Vector2) -> void:
+	var aim_point: Vector3 = _aim(cursor, camera.far).position
+	_melee_direction = aim_point - global_position
+	_melee_direction.y = 0.0
+	if _melee_direction.is_zero_approx():
+		_melee_direction = -visual.global_basis.z
+	else:
+		_melee_direction = _melee_direction.normalized()
 	if crown_rank == 0:
 		attack_cooldown = MELEE_COOLDOWN
 		warrior.play_action(&"SwordAttack")
@@ -298,9 +321,6 @@ func _cast_snow(cursor: Vector2) -> void:
 	var opponent := aim.get("collider") as CollisionObject3D
 	if is_instance_valid(opponent) and opponent.is_in_group(&"opponents"):
 		_frost_target = opponent.shape_owner_get_owner(opponent.shape_find_owner(aim.shape)) as Node3D
-	var facing := (_frost_aim - global_position) * Vector3(1, 0, 1)
-	if not facing.is_zero_approx():
-		face(facing)
 	attack_cooldown = MAGIC_COOLDOWN
 	_begin_attack(Attack.FROST, &"FrostCast")
 	warrior.begin_charge(crown_rank > 0)
@@ -336,7 +356,7 @@ func _cancel_attack() -> void:
 	warrior.cancel_effects()
 
 func _hit_melee_targets() -> void:
-	var forward := -visual.global_basis.z
+	var forward := _melee_direction if not _melee_direction.is_zero_approx() else -visual.global_basis.z
 	var eye := global_position + Vector3.UP * 0.75
 	var space := get_world_3d().direct_space_state
 	var reach_squared := pow(_melee_reach(), 2)

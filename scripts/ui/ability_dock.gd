@@ -5,6 +5,32 @@ const BOX := Vector2(73, 73)
 
 var player: CharacterBody3D
 
+func _gui_input(event: InputEvent) -> void:
+	if not is_instance_valid(player) or not player.active or not player.controls_captured or not (event is InputEventMouseButton):
+		return
+	var button := event as InputEventMouseButton
+	if not button.pressed:
+		return
+	if button.button_index == MOUSE_BUTTON_WHEEL_UP:
+		player.select_weapon(false)
+		accept_event()
+		return
+	if button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		player.select_weapon(true)
+		accept_event()
+		return
+	if button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	for index in range(3):
+		var slot := Rect2(Vector2(21 + index * 86, 0), BOX)
+		if not slot.has_point(button.position):
+			continue
+		match index:
+			0: player.select_weapon(false)
+			1: player.select_weapon(true)
+			2: player.request_frost_wave()
+		accept_event()
+		return
 func _process(_delta: float) -> void:
 	queue_redraw()
 

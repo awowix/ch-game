@@ -8,7 +8,7 @@ const Interaction := preload("res://scripts/locations/interaction.gd")
 const Overlay := preload("res://scripts/ui/journey_overlay.gd")
 const Guard := preload("res://scenes/characters/guard.tscn")
 const Dummy := preload("res://scenes/characters/training_dummy.tscn")
-const PRACTICE := {
+const PRACTICE: Dictionary = {
 	Progress.Step.WALK: [&"walk", "TUTOR_WALK", "WASD"],
 	Progress.Step.LOOK: [&"look", "TUTOR_LOOK", "RMB"],
 	Progress.Step.SPRINT: [&"sprint", "TUTOR_SPRINT", "Shift"],

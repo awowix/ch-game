@@ -46,6 +46,18 @@ func _ready() -> void:
 	for state_name: StringName in clips:
 		var clip := animation.get_animation(_animation_name(state_name))
 		var gait: bool = state_name in [&"Walk", &"Run"]
+		if not String(_animation_name(state_name)).begins_with("battle/"):
+			if state_name == &"Walk":
+				_freeze_walk_body(clip)
+				if animation.has_animation(&"Idle"):
+					_prepare_gait_arms(clip, animation.get_animation(&"Idle"))
+				_enhance_motion(clip, state_name)
+			elif state_name == &"Run":
+				if animation.has_animation(&"Idle"):
+					_prepare_gait_arms(clip, animation.get_animation(&"Idle"))
+				_enhance_motion(clip, state_name)
+			elif state_name == &"SwordAttack":
+				_enhance_motion(clip, state_name)
 		clip.loop_mode = Animation.LOOP_LINEAR if gait or state_name in [&"Idle", &"SittingIdle"] else Animation.LOOP_NONE
 		states.add_node(state_name, _clip_node(state_name, gait or state_name == &"GuardStrike"))
 	for from: StringName in clips:
@@ -80,6 +92,7 @@ func _install_battle_library() -> void:
 		for index in clip.get_track_count():
 			var bone := clip.track_get_path(index).get_concatenated_subnames()
 			clip.track_set_path(index, NodePath("%s:%s" % [path, bone]))
+		_enhance_motion(clip, StringName(clip_name))
 		library.add_animation(clip_name, clip)
 	if not carries_sword:
 		var guard := Animation.new()
@@ -96,6 +109,160 @@ func _install_battle_library() -> void:
 			guard.track_insert_key(track, 0.32, cast.rotation_track_interpolate(index, 0.25))
 		library.add_animation(&"Guard", guard)
 	animation.add_animation_library(&"battle", library)
+
+
+func _enhance_motion(clip: Animation, move: StringName) -> void:
+	# Add a small, readable follow-through to the imported motion. Keeping this
+	# on the existing bone tracks preserves the rig and attack timing.
+	var gait := move == &"Walk" or move == &"Run"
+	var strength := 1.0 if move != &"Run" else 1.45
+	for track in clip.get_track_count():
+		var bone := String(clip.track_get_path(track).get_concatenated_subnames())
+		if move == &"Run" and bone == "Hips" and clip.track_get_type(track) == Animation.TYPE_POSITION_3D:
+			var bounce := 0.085 if move == &"Walk" else 0.12
+			for key in clip.track_get_key_count(track):
+				var phase := clip.track_get_key_time(track, key) / maxf(clip.length, 0.001)
+				var position := clip.position_track_interpolate(track, clip.track_get_key_time(track, key))
+				position.y += absf(sin(phase * TAU)) * bounce * strength
+				clip.track_set_key_value(track, key, position)
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		if bone not in ["Hips", "Spine", "Chest", "Neck", "Head", "UpperArm.R", "UpperArm.L", "Forearm.R", "Forearm.L", "TailBase"]:
+			continue
+		for key in clip.track_get_key_count(track):
+			var time := clip.track_get_key_time(track, key)
+			var phase := time / maxf(clip.length, 0.001)
+			var angle := 0.0
+			var axis := Vector3.UP
+			if gait:
+				var cycle := sin(phase * TAU)
+				if move == &"Run":
+					# The imported model faces +Z locally (its scene instance is
+					# rotated 180 degrees), so a positive local X pitch leans forward.
+					match bone:
+						"Hips": angle = 0.05 - cycle * 0.025
+						"Spine": angle = 0.28 - cycle * 0.035
+						"Chest": angle = 0.3 - cycle * 0.05
+						"Neck": angle = -0.4 + cycle * 0.025
+						"Head": angle = -0.38 - cycle * 0.02
+						"UpperArm.R": angle = cycle * 0.72
+						"UpperArm.L": angle = -cycle * 0.52
+						"Forearm.R": angle = 0.38 + absf(cycle) * 0.14
+						"Forearm.L": angle = 0.28 + absf(cycle) * 0.12
+						"TailBase": angle = -cycle * 0.18
+					axis = _local_axis_for_parent(bone, Vector3.RIGHT) if bone in ["Hips", "Spine", "Chest", "Neck", "Head", "UpperArm.R", "UpperArm.L", "Forearm.R", "Forearm.L"] else Vector3.UP
+				else:
+					match bone:
+						"UpperArm.R": angle = cycle * 0.46
+						"UpperArm.L": angle = -cycle * 0.36
+						"Forearm.R": angle = 0.22 + absf(cycle) * 0.08
+						"Forearm.L": angle = 0.18 + absf(cycle) * 0.06
+					axis = _local_axis_for_parent(bone, Vector3.RIGHT) if bone in ["UpperArm.R", "UpperArm.L", "Forearm.R", "Forearm.L"] else Vector3.UP
+			else:
+				# Anticipation, contact, then recoil. Each attack gets its own
+				# silhouette and the forearm folds during the wind-up.
+				var windup := _motion_pulse(phase, 0.02, 0.38)
+				var strike := _motion_pulse(phase, 0.34, 0.78)
+				var recover := _motion_pulse(phase, 0.72, 1.0)
+				match move:
+					&"SwordAttack":
+						match bone:
+							"Hips": angle = -windup * 0.24 + strike * 0.28
+							"Spine": angle = -windup * 0.18 + strike * 0.3
+							"Chest": angle = -windup * 0.28 + strike * 0.42 - recover * 0.08
+							"UpperArm.R": angle = windup * 0.95 - strike * 1.1
+							"Forearm.R": angle = windup * 0.82 - strike * 0.4
+							"UpperArm.L": angle = -windup * 0.18 + strike * 0.16
+							"Forearm.L": angle = windup * 0.16
+							"Head": angle = -windup * 0.08 - strike * 0.1
+						axis = _local_axis_for_parent(bone, Vector3.UP if bone == "Hips" else Vector3.RIGHT)
+					&"SwordSlash":
+						match bone:
+							"Hips": angle = windup * 0.16 - strike * 0.32
+							"Spine": angle = -windup * 0.24 + strike * 0.34
+							"Chest": angle = -windup * 0.32 + strike * 0.44
+							"UpperArm.R": angle = windup * 0.9 - strike * 0.95
+							"Forearm.R": angle = windup * 0.9 - strike * 0.42
+							"UpperArm.L": angle = -windup * 0.22 + strike * 0.18
+							"Forearm.L": angle = -strike * 0.18
+							"Head": angle = -windup * 0.08 - strike * 0.12
+						axis = _local_axis_for_parent(bone, Vector3.UP if bone == "Hips" else Vector3.RIGHT)
+					&"FrostCast":
+						match bone:
+							"Hips": angle = -windup * 0.1 + strike * 0.12
+							"Spine": angle = windup * 0.23 - strike * 0.12
+							"Chest": angle = -windup * 0.3 + strike * 0.24
+							"Forearm.L": angle = windup * 0.78 + strike * 0.24
+							"Forearm.R": angle = -windup * 0.22
+						axis = _local_axis_for_parent(bone, Vector3.RIGHT)
+					&"GuardStrike":
+						match bone:
+							"Hips": angle = windup * 0.2 - strike * 0.24
+							"Spine": angle = -windup * 0.17 + strike * 0.22
+							"Chest": angle = windup * 0.27 - strike * 0.32
+							"Forearm.R": angle = windup * 0.68 + strike * 0.36
+							"Forearm.L": angle = windup * 0.24
+						axis = _local_axis_for_parent(bone, Vector3.UP if bone == "Hips" else Vector3.RIGHT)
+			if absf(angle) < 0.0001:
+				continue
+			var original := clip.rotation_track_interpolate(track, time)
+			var offset := Quaternion(axis, angle)
+			var adjusted := offset * original
+			clip.track_set_key_value(track, key, adjusted.normalized())
+
+
+func _motion_pulse(phase: float, start: float, finish: float) -> float:
+	if phase < start or phase > finish:
+		return 0.0
+	var t := (phase - start) / maxf(finish - start, 0.001)
+	return sin(t * PI)
+
+
+func _freeze_walk_body(clip: Animation) -> void:
+	var upper_body := ["Hips", "Spine", "Chest", "Neck", "Head", "TailBase", "TailMid", "TailTip"]
+	for track in clip.get_track_count():
+		var bone := String(clip.track_get_path(track).get_concatenated_subnames())
+		if bone not in upper_body or clip.track_get_key_count(track) == 0:
+			continue
+		var first_value: Variant = clip.track_get_key_value(track, 0)
+		for key in clip.track_get_key_count(track):
+			clip.track_set_key_value(track, key, first_value)
+
+
+func _prepare_gait_arms(run_clip: Animation, idle_clip: Animation) -> void:
+	var arm_bones := ["UpperArm.L", "Forearm.L", "Hand.L", "UpperArm.R", "Forearm.R", "Hand.R"]
+	for track in run_clip.get_track_count():
+		if run_clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone := String(run_clip.track_get_path(track).get_concatenated_subnames())
+		if bone not in arm_bones:
+			continue
+		var neutral_track := _rotation_track_for_bone(idle_clip, bone)
+		if neutral_track < 0 or idle_clip.track_get_key_count(neutral_track) == 0:
+			continue
+		var neutral := idle_clip.rotation_track_interpolate(neutral_track, 0.0)
+		for key in run_clip.track_get_key_count(track):
+			run_clip.track_set_key_value(track, key, neutral)
+
+
+func _rotation_track_for_bone(clip: Animation, bone: String) -> int:
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and String(clip.track_get_path(track).get_concatenated_subnames()) == bone:
+			return track
+	return -1
+
+
+func _local_axis_for_parent(bone: String, parent_axis: Vector3) -> Vector3:
+	var index := skeleton.find_bone(bone)
+	if index < 0:
+		return parent_axis.normalized()
+	return (_global_rest_basis(index).inverse() * parent_axis).normalized()
+
+
+func _global_rest_basis(bone_index: int) -> Basis:
+	var parent := skeleton.get_bone_parent(bone_index)
+	var basis := skeleton.get_bone_rest(bone_index).basis
+	return _global_rest_basis(parent) * basis if parent >= 0 else basis
 
 func _install_ceremony() -> void:
 	if not ResourceLoader.exists(CEREMONY_PATH):

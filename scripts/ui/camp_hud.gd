@@ -33,6 +33,7 @@ func _ready() -> void:
 	_make_result()
 	_dock = Dock.new()
 	_place(screen, _dock, Vector2(0.5, 1.0), Rect2(-145, -104, 290, 100))
+	_dock.mouse_filter = Control.MOUSE_FILTER_STOP
 	_area_title = Label.new()
 	_area_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Storybook.ink(_area_title, 43, Color("#fff0c2"), 9)
