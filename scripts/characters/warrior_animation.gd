@@ -2,6 +2,9 @@ extends Node3D
 
 const CEREMONY_PATH := "res://assets/animations/coronation.tres"
 const BATTLE := preload("res://assets/animations/warrior_combat.tres")
+const STAFF := preload("res://assets/models/frostwood_staff.glb")
+const STAFF_CLIPS := [&"StaffIdle", &"StaffWalk", &"StaffRun", &"StaffCast", &"StaffWave"]
+const STAFF_ARM := ["UpperArm.L", "Forearm.L", "Hand.L"]
 const SWORD := preload("res://assets/models/threshold_sword.glb")
 const Effects := preload("res://scripts/combat/frost_effects.gd")
 const BladeRibbon := preload("res://scripts/combat/blade_ribbon.gd")
@@ -11,6 +14,7 @@ const RUN_CLIP_SPEED := 4.6
 
 @export var carries_sword := false
 @export var uses_ceremony := false
+@export var uses_staff := false
 @onready var animation: AnimationPlayer = find_child("AnimationPlayer", true, false) as AnimationPlayer
 @onready var skeleton: Skeleton3D = find_child("Skeleton3D", true, false) as Skeleton3D
 
@@ -18,6 +22,11 @@ var animation_tree: AnimationTree
 var playback: AnimationNodeStateMachinePlayback
 var weapon: Node3D
 var palm: Marker3D
+var staff: Node3D
+var staff_tip: Marker3D
+var _staff_library: AnimationLibrary
+var _staff_tilt := 0.15
+var _staff_charge := 0.0
 var _blade_base: Marker3D
 var _blade_tip: Marker3D
 var _ribbon: BladeRibbon
@@ -35,6 +44,8 @@ func _ready() -> void:
 	_install_battle_library()
 	if uses_ceremony:
 		_install_ceremony()
+	if uses_staff:
+		_install_staff_library()
 	var states := AnimationNodeStateMachine.new()
 	var clips: Array[StringName] = []
 	for state_name: StringName in CLIPS:
@@ -43,9 +54,11 @@ func _ready() -> void:
 	clips.append_array([&"GuardStrike"] if carries_sword else [&"SwordSlash", &"FrostCast", &"Guard"])
 	if _ceremony != null:
 		clips.append_array(_ceremony.get_animation_list())
+	if uses_staff:
+		clips.append_array(STAFF_CLIPS)
 	for state_name: StringName in clips:
 		var clip := animation.get_animation(_animation_name(state_name))
-		var gait: bool = state_name in [&"Walk", &"Run"]
+		var gait: bool = state_name in [&"Walk", &"Run", &"StaffWalk", &"StaffRun"]
 		if not String(_animation_name(state_name)).begins_with("battle/"):
 			if state_name == &"Walk":
 				_freeze_walk_body(clip)
@@ -58,7 +71,7 @@ func _ready() -> void:
 				_enhance_motion(clip, state_name)
 			elif state_name == &"SwordAttack":
 				_enhance_motion(clip, state_name)
-		clip.loop_mode = Animation.LOOP_LINEAR if gait or state_name in [&"Idle", &"SittingIdle"] else Animation.LOOP_NONE
+		clip.loop_mode = Animation.LOOP_LINEAR if gait or state_name in [&"Idle", &"SittingIdle", &"StaffIdle"] else Animation.LOOP_NONE
 		states.add_node(state_name, _clip_node(state_name, gait or state_name == &"GuardStrike"))
 	for from: StringName in clips:
 		for to: StringName in clips:
@@ -66,7 +79,7 @@ func _ready() -> void:
 				continue
 			var transition := AnimationNodeStateMachineTransition.new()
 			transition.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
-			transition.xfade_time = 0.075 if to == &"Walk" or to == &"Run" or to == &"Idle" else 0.055
+			transition.xfade_time = 0.075 if to in [&"Walk", &"Run", &"Idle", &"StaffIdle", &"StaffWalk", &"StaffRun"] else 0.055
 			states.add_transition(from, to, transition)
 
 	animation_tree = AnimationTree.new()
@@ -110,6 +123,37 @@ func _install_battle_library() -> void:
 		library.add_animation(&"Guard", guard)
 	animation.add_animation_library(&"battle", library)
 
+func _install_staff_library() -> void:
+	_staff_library = AnimationLibrary.new()
+	var cast := animation.get_animation(&"battle/FrostCast")
+	var held: Dictionary[String, Quaternion] = {}
+	for track in cast.get_track_count():
+		var bone := String(cast.track_get_path(track).get_concatenated_subnames())
+		if bone in STAFF_ARM and cast.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			held[bone] = cast.rotation_track_interpolate(track, 0.075)
+	for gait in [&"Idle", &"Walk", &"Run"]:
+		var motion := animation.get_animation(gait).duplicate() as Animation
+		for track in motion.get_track_count():
+			var bone := String(motion.track_get_path(track).get_concatenated_subnames())
+			if not held.has(bone) or motion.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+				continue
+			for key in motion.track_get_key_count(track):
+				var rotation: Quaternion = motion.track_get_key_value(track, key)
+				motion.track_set_key_value(track, key, rotation.slerp(held[bone], 0.83))
+		_staff_library.add_animation(StringName("Staff" + String(gait)), motion)
+	_staff_library.add_animation(&"StaffCast", cast.duplicate() as Animation)
+	var wave := cast.duplicate() as Animation
+	for track in wave.get_track_count():
+		var bone := String(wave.track_get_path(track).get_concatenated_subnames())
+		if bone != "UpperArm.L" or wave.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		for key in wave.track_get_key_count(track):
+			var time := wave.track_get_key_time(track, key)
+			var sweep := sin(clampf(time / wave.length, 0.0, 1.0) * PI) * 0.31
+			var rotation: Quaternion = wave.track_get_key_value(track, key)
+			wave.track_set_key_value(track, key, rotation * Quaternion(Vector3.FORWARD, sweep))
+	_staff_library.add_animation(&"StaffWave", wave)
+	animation.add_animation_library(&"staff", _staff_library)
 
 func _enhance_motion(clip: Animation, move: StringName) -> void:
 	# Add a small, readable follow-through to the imported motion. Keeping this
@@ -285,6 +329,8 @@ func ceremony_clip(clip: StringName) -> float:
 	return _action_time
 
 func _animation_name(state_name: StringName) -> StringName:
+	if _staff_library != null and _staff_library.has_animation(state_name):
+		return StringName("staff/" + state_name)
 	if _ceremony != null and _ceremony.has_animation(state_name):
 		return StringName("ceremony/" + state_name)
 	return StringName("battle/" + state_name) if BATTLE.has_animation(state_name) or state_name == &"Guard" else state_name
@@ -302,6 +348,8 @@ func _clip_node(clip_name: StringName, adjustable: bool) -> AnimationNode:
 	return blend
 
 func update_locomotion(delta: float, speed: float, grounded: bool, sprinting: bool, guard := false) -> void:
+	if is_instance_valid(staff) and staff.visible:
+		_pose_staff(delta, speed)
 	if guard:
 		_travel(&"Guard")
 		return
@@ -310,16 +358,16 @@ func update_locomotion(delta: float, speed: float, grounded: bool, sprinting: bo
 	_action_time = maxf(_action_time - delta, 0.0)
 	if _action_time > 0.0:
 		return
+	var armed := is_instance_valid(staff) and staff.visible
 	if not grounded:
 		_travel(&"Jump")
 	elif speed < 0.4:
-		_travel(&"Idle")
-	elif sprinting:
-		animation_tree.set("parameters/Run/Speed/scale", clampf(speed / RUN_CLIP_SPEED, 0.25, 2.0))
-		_travel(&"Run")
+		_travel(&"StaffIdle" if armed else &"Idle")
 	else:
-		animation_tree.set("parameters/Walk/Speed/scale", clampf(speed / WALK_CLIP_SPEED, 0.25, 2.0))
-		_travel(&"Walk")
+		var gait := (&"StaffRun" if armed else &"Run") if sprinting else (&"StaffWalk" if armed else &"Walk")
+		var clip_speed := RUN_CLIP_SPEED if sprinting else WALK_CLIP_SPEED
+		animation_tree.set("parameters/%s/Speed/scale" % gait, clampf(speed / clip_speed, 0.25, 2.0))
+		_travel(gait)
 
 func contact_time(clip_name: StringName) -> float:
 	return animation.get_animation(_animation_name(clip_name)).get_marker_time(&"contact")
@@ -379,6 +427,36 @@ func _mount_gear() -> void:
 	palm.name = "Palm"
 	left.add_child(palm)
 	palm.position = Vector3(0.0, 0.085, -0.032)
+	if uses_staff:
+		staff = STAFF.instantiate() as Node3D
+		staff.name = "FrostwoodStaff"
+		left.add_child(staff)
+		staff.position = palm.position
+		staff.hide()
+		staff_tip = Marker3D.new()
+		staff_tip.name = "CrystalTip"
+		staff_tip.position = Vector3(0.021, 0.96, 0.015)
+		staff.add_child(staff_tip)
+		_pose_staff(1.0, 0.0)
+
+func set_equipment(sword: bool, casting: bool) -> void:
+	weapon.visible = sword and not casting
+	if is_instance_valid(staff):
+		staff.visible = casting
+
+func staff_action_active() -> bool:
+	return _action_time > 0.0 and _requested in [&"StaffCast", &"StaffWave"]
+
+func _pose_staff(delta: float, speed: float) -> void:
+	var tilt := 0.16 + 0.11 * clampf(speed / 7.0, 0.0, 1.0)
+	if staff_action_active():
+		tilt += _staff_charge * (1.18 if _requested == &"StaffWave" else 0.78)
+	_staff_tilt = lerpf(_staff_tilt, tilt, minf(1.0, delta * 16.0))
+	var pole := global_basis * Vector3(-0.11, cos(_staff_tilt), -sin(_staff_tilt))
+	staff.global_basis = Basis(Quaternion(Vector3.UP, pole.normalized())).scaled(Vector3.ONE * 0.87)
+
+func cast_origin() -> Vector3:
+	return staff_tip.global_position if is_instance_valid(staff_tip) and staff.visible else palm.global_position
 
 func set_sword_visible(equipped: bool) -> void:
 	weapon.visible = equipped
@@ -406,6 +484,10 @@ func begin_charge(powered: bool) -> void:
 		_charge_light.light_color = Color("#7cceff")
 		_charge_light.omni_range = 2.6
 		_charge.add_child(_charge_light)
+	var anchor: Node3D = staff_tip if is_instance_valid(staff_tip) and staff.visible else palm
+	if _charge.get_parent() != anchor:
+		_charge.reparent(anchor, false)
+		_charge.position = Vector3.ZERO
 	_charge_particles.amount = 25 if powered else 17
 	_charge.show()
 	_charge_particles.restart()
@@ -413,6 +495,7 @@ func begin_charge(powered: bool) -> void:
 	update_charge(0.0, powered)
 
 func update_charge(fraction: float, powered: bool) -> void:
+	_staff_charge = fraction
 	if is_instance_valid(_charge) and _charge.visible:
 		var boost := 1.32 if powered else 1.0
 		_charge_core.scale = Vector3.ONE * lerpf(0.12, 0.29, fraction) * boost
@@ -430,6 +513,7 @@ func update_charge(fraction: float, powered: bool) -> void:
 			crystal.scale = Vector3.ONE * lerpf(0.043, 0.086, fraction) * boost
 
 func end_charge() -> void:
+	_staff_charge = 0.0
 	if is_instance_valid(_charge):
 		_charge_particles.emitting = false
 		_charge.hide()
