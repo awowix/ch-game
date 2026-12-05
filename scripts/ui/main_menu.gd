@@ -221,6 +221,9 @@ func _request_new_game() -> void:
 
 func _new_game() -> void:
 	GameSettings.flush()
+	# The intro starts the game itself (Journey.new_game) when it ends or is skipped.
+	if get_tree().change_scene_to_file("res://scenes/ui/intro.tscn") == OK:
+		return
 	if Journey.new_game() != OK:
 		status.text = "SAVE_ERROR"
 

@@ -3,6 +3,7 @@ extends Node
 const MUSIC_ROOT := "res://assets/audio/music/"
 const SCENE_TRACKS := {
 	"res://scenes/ui/main_menu.tscn": &"menu",
+	"res://scenes/ui/intro.tscn": &"menu",
 	"res://scenes/locations/camp.tscn": &"tutorial",
 	"res://scenes/locations/warrior_village.tscn": &"village",
 	"res://scenes/locations/mage_village.tscn": &"dungeon",

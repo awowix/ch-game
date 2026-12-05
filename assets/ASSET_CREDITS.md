@@ -92,3 +92,10 @@
 | `magic_cast2.mp3`, `magic_hit.mp3` | [Epic Spell Impact](https://pixabay.com/sound-effects/film-special-effects-epic-spell-impact-478364/) — DRAGON-STUDIO. Записи побайтно совпадают. Используется один файл для попадания и для более низкого звука Frost Wave. |
 | `enemy_hurt.mp3` | [Voice_Male_Grunt](https://pixabay.com/sound-effects/people-voice-male-grunt-98362/) — freesound_community. Из записи длиной 9,36 с выделены три отдельных фрагмента. |
 | `enemy_die1.mp3` | [Male Death Sound](https://cdn.pixabay.com/download/audio/2022/12/06/audio_37e5d9dde2.mp3?filename=vinodadora-male-death-sound-128357.mp3) — vinodadora, по метаданным исходной загрузки. |
+
+## Интро (визуальная новелла)
+
+| Ресурс | Автор и происхождение |
+|---|---|
+| Иллюстрации, портреты, рамки и маски переходов в [`assets/intro/`](intro/) | Сгенерированы командой в ChatGPT (gpt-image) по промптам команды, затем обрезаны и сжаты для игры. |
+| Сцена интро, снег, переходы и раскол короны (`scenes/ui/intro.tscn`, `scripts/ui/intro.gd`, `scripts/ui/intro_snow.gd`, шейдеры в `assets/intro/`) | Оригинальный код для RAT KING. Музыка и звуки — уже перечисленные выше файлы проекта. |

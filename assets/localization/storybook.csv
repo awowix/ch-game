@@ -253,3 +253,27 @@ UI_OPEN_MAP,M · World Map,M · Карта мира,M · Әлем картасы
 DEVOURED,The Nutcracker cracked you like a nut. Gather your strength and face him again.,"Щелкунчик расколол тебя, как орешек. Соберись с силами и сразись с ним снова.","Шақпақша сені жаңғақтай шақты. Күш жинап, онымен қайта шайқас."
 FIGHT_AGAIN,Fight again,Сразиться снова,Қайта шайқасу
 NUTCRACKER_DEVOUR_LINE,I crack nuts… and little kings.,Я колю орехи… и маленьких королей.,Мен жаңғақ шағамын… және кішкентай патшаларды.
+INTRO_SKIP,Skip,Пропустить,Өткізу
+INTRO_HINT,Click or press Space to continue,"Нажмите мышь или пробел, чтобы продолжить",Жалғастыру үшін тінтуірді немесе бос орынды басыңыз
+INTRO_NAME_KING,The Rat King,Король крыс,Егеуқұйрық патша
+INTRO_NAME_NUTCRACKER,The Nutcracker,Щелкунчик,Шақпақша
+INTRO_NAME_HERO,The Heir,Наследник,Мұрагер
+INTRO_S1_A,"Long ago, rats and toys lived in one kingdom.",Когда-то крысы и игрушки жили в одном королевстве.,Ертеде егеуқұйрықтар мен ойыншықтар бір патшалықта өмір сүрді.
+INTRO_S1_B,"The Rat King ruled it wisely, and the Nutcracker was the captain of his guard.","Король крыс правил им мудро, а Щелкунчик был капитаном его стражи.","Оны Егеуқұйрық патша даналықпен басқарды, ал Шақпақша оның күзетінің басшысы еді."
+INTRO_S2_A,"But one winter night, the Nutcracker went mad.",Но однажды зимней ночью Щелкунчик обезумел.,Бірақ бір қысқы түнде Шақпақша есінен адасты.
+INTRO_S2_B,"Freedom breeds chaos. From now on, there will be only my order!",Свобода рождает хаос. Отныне здесь будет только мой порядок!,Еркіндік бейберекетсіздік тудырады. Бұдан былай мұнда тек менің тәртібім болады!
+INTRO_S3_A,"He drove the rats and their king out beyond the walls, into the eternal snows.",Он изгнал крыс и их короля за стены — в вечные снега.,Ол егеуқұйрықтар мен олардың патшасын қабырға сыртына — мәңгі қарға қуып шықты.
+INTRO_S3_B,"From then on, the snow was the rats' home — and their strength.",С тех пор снег стал для крыс домом — и их силой.,Содан бері қар егеуқұйрықтардың үйіне — әрі күшіне айналды.
+INTRO_S4_A,"Again and again, the rats tried to return.",Снова и снова крысы пытались вернуться.,Егеуқұйрықтар қайта-қайта оралуға тырысты.
+INTRO_S4_B,"And every time, they were thrown back into the snow.","И каждый раз их отбрасывали назад, в снег.",Әр жолы оларды қайтадан қарға лақтырып тастады.
+INTRO_S5_A,"In one of those battles, the Rat King fell.",В одной из этих битв пал Король крыс.,Сол шайқастардың бірінде Егеуқұйрық патша қаза тапты.
+INTRO_S5_B,Father!..,Отец!..,Әке!..
+INTRO_S5_C,Son… keep us together.,Сын… не дай нам разойтись.,Ұлым… бірлігімізді сақта.
+INTRO_S5_D,"With the king gone, the ancient crown broke into three pieces.",Со смертью короля древняя корона раскололась на три части.,Патша қаза болғанда көне тәж үш бөлікке бөлінді.
+INTRO_S6_A,"Without their king, the rats lost hope.",Без короля крысы потеряли надежду.,Патшасыз қалған егеуқұйрықтар үмітін жоғалтты.
+INTRO_S6_B,"The army split into three detachments, and each carried away a piece of the crown.","Армия раскололась на три отряда, и каждый унёс часть короны.","Әскер үш жасаққа бөлініп, әрқайсысы тәждің бір бөлігін алып кетті."
+INTRO_S7_A,Father wanted us to stand together.,"Отец хотел, чтобы мы были вместе.",Әкем бәріміздің бірге болғанымызды қалады.
+INTRO_S7_B,I will gather the army again. And the Nutcracker will answer for everything.,Я снова соберу армию. И Щелкунчик ответит за всё.,Мен әскерді қайта жинаймын. Шақпақша бәрі үшін жауап береді.
+INTRO_CHOICE_THRONE,I will reclaim my father's throne.,Я верну трон отца.,Әкемнің тағын қайтарамын.
+INTRO_CHOICE_HOME,I will give the rats their home back.,Я верну крысам дом.,Егеуқұйрықтарға үйін қайтарамын.
+INTRO_S7_C,So began the heir's journey.,Так начался путь наследника.,Мұрагердің жолы осылай басталды.
