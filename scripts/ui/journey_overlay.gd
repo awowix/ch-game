@@ -18,8 +18,9 @@ var _boss_title: Label
 var _summary: Label
 var _slots: RichTextLabel
 var _hint: Label
-var _crosshair: Label
 var _hud: CanvasLayer
+var _ceremony_title: Label
+var _resume_seat := Callable()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -79,23 +80,12 @@ func _make_status() -> void:
 	_hint.offset_right = 200
 	_hint.offset_top = 24
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_crosshair = Label.new()
-	_crosshair.text = "·"
-	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_crosshair.add_theme_font_size_override("font_size", 34)
-	_crosshair.add_theme_constant_override("outline_size", 4)
-	add_child(_crosshair)
-	_crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_crosshair.offset_left = -12
-	_crosshair.offset_right = 12
-	_crosshair.offset_top = -20
-	_crosshair.offset_bottom = 20
-	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _process(_delta: float) -> void:
 	var interactive: bool = player.active and player.controls_captured and not get_tree().paused and not Journey.traveling
-	_summary.text = "%s   ◆ %d/3" % [tr(Journey.ROUTES[Journey.progress.route] if Journey.progress.route >= 0 else Journey.NAMES[chapter]), Journey.progress.shards.size()]
+	_summary.get_parent().visible = not player.cinematic
+	_slots.get_parent().visible = not player.cinematic
+	_summary.text = "%s   ◆ %d/3" % [tr(Journey.NAMES[chapter]), Journey.progress.shards.size()]
 	var melee := tr("SWORD" if player.crown_rank > 0 else "UNARMED")
 	var wave := "Q " + tr("FROST_WAVE")
 	if player.crown_rank < 2:
@@ -103,14 +93,12 @@ func _process(_delta: float) -> void:
 	elif player.wave_cooldown > 0.0:
 		wave += " %.1fs" % player.wave_cooldown
 	var shield := tr("SHIELD") + (" ×" if not Journey.progress.shield else "")
-	var readout := "[center]%s   %s   [color=#654b37]%s   ·   %s   ·   1 %s ×%d[/color][/center]" % [
-		_slot("⚔ " + melee, not player.magic_selected), _slot("❄ " + tr("ICE_MAGIC"), player.magic_selected),
-		wave, "RMB " + shield, tr("POTION"), Journey.progress.potions]
+	var readout := "[center]%s   %s   [color=#654b37]%s   ·   %s   ·   R %s ×%d[/color][/center]" % [
+		_slot("↑ ⚔ " + melee, not player.magic_selected), _slot("↓ ❄ " + tr("ICE_MAGIC"), player.magic_selected),
+		wave, "F " + shield, tr("POTION"), Journey.progress.potions]
 	if _slots.text != readout:
 		_slots.text = readout
-	_crosshair.visible = interactive
-	_crosshair.modulate = Color("#f2b573") if player.aim_has_target else Color("#fff1cb")
-	_hint.text = "E  ·  " + tr(player.nearby_interaction.prompt) if interactive and is_instance_valid(player.nearby_interaction) else ""
+	_hint.text = "E  ·  " + tr(player.nearby_interaction.prompt) if interactive and is_instance_valid(player.nearby_interaction) else ("E  ·  " + tr("STAND_UP") if _resume_seat.is_valid() else "")
 
 func _slot(copy: String, selected: bool) -> String:
 	return "[color=#752f38][b]❯ %s[/b][/color]" % copy if selected else "[color=#594131]%s[/color]" % copy
@@ -233,11 +221,40 @@ func _world_map() -> void:
 	map.world_map = true
 	map.chapter = chapter
 	map.custom_minimum_size.y = 267
+	map.destination_selected.connect(_travel_from_map)
 	_column.add_child(map)
 	_button("M · Закрыть", _close)
 	_pause_world()
 
-func victory() -> void:
+func _travel_from_map(destination: int) -> void:
+	if _mode == &"map" and Journey.is_unlocked(destination) and not Journey.traveling:
+		_close()
+		Journey.travel_to(destination, player)
+
+func show_crown_title() -> void:
+	_ceremony_title = Label.new()
+	_ceremony_title.text = "CROWN_RECLAIMED"
+	_ceremony_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ceremony_title.add_theme_color_override("font_color", Color("#fff0c2"))
+	_ceremony_title.add_theme_color_override("font_outline_color", Color("#523023"))
+	_ceremony_title.add_theme_constant_override("outline_size", 12)
+	_ceremony_title.add_theme_font_size_override("font_size", 34)
+	add_child(_ceremony_title)
+	_ceremony_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_ceremony_title.offset_left = -500
+	_ceremony_title.offset_right = 500
+	_ceremony_title.offset_top = -142
+	_ceremony_title.modulate.a = 0.0
+	create_tween().tween_property(_ceremony_title, "modulate:a", 1.0, 0.65)
+
+func seat_prompt(stand: Callable) -> void:
+	_resume_seat = stand
+	_hint.text = "E  ·  " + tr("STAND_UP")
+
+func victory(after := Callable()) -> void:
+	_after = after
+	if is_instance_valid(_ceremony_title):
+		_ceremony_title.queue_free()
 	_mode = &"victory"
 	_panel(Vector2(580, 330), Vector2(0.5, 0.5))
 	_label("VICTORY", 40, true)
@@ -247,6 +264,7 @@ func victory() -> void:
 	_button("EXPLORE", _close)
 	_button("NEW_GAME", func() -> void: _confirm(false))
 	_button("MAIN_MENU", Journey.main_menu)
+	_button("EXIT_GAME", func() -> void: _confirm(true))
 	_pause_world()
 
 func ending(after: Callable = Callable()) -> void:
@@ -267,6 +285,8 @@ func show_boss(title: String, current: int, maximum: int) -> void:
 		_boss_title = Label.new()
 		_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_boss_title.add_theme_color_override("font_color", Color("#ffe2ad"))
+		_boss_title.add_theme_color_override("font_outline_color", Color("#3d2925"))
+		_boss_title.add_theme_constant_override("outline_size", 6)
 		layout.add_child(_boss_title)
 		_boss_bar = ProgressBar.new()
 		_boss_bar.show_percentage = false
@@ -338,7 +358,12 @@ func _close() -> void:
 		callback.call()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _mode == &"dialogue" and event.is_action_pressed(&"interact"):
+	if _resume_seat.is_valid() and (event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_cancel")):
+		get_viewport().set_input_as_handled()
+		var stand := _resume_seat
+		_resume_seat = Callable()
+		stand.call()
+	elif _mode == &"dialogue" and event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
 		_next_line()
 	elif (_mode == &"map" and event.is_action_pressed(&"world_map")) or (_mode == &"inventory" and event.is_action_pressed(&"inventory")):
@@ -347,7 +372,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif not _mode.is_empty() and _mode != &"dialogue" and event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()
-	elif _mode.is_empty() and not get_tree().paused and player.active and not Journey.traveling:
+	elif _mode.is_empty() and not get_tree().paused and player.active and not player.cinematic and not Journey.traveling:
 		if event.is_action_pressed(&"world_map"):
 			get_viewport().set_input_as_handled()
 			_world_map()

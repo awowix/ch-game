@@ -60,9 +60,9 @@ FOREST_ROAD,Snowpine Wood,Заснеженный лес,Қарлы орман
 MOUNTAIN_ROAD,Windglass Pass,Горный перевал,Тау асуы
 VALLEY_ROAD,Winter Valley,Зимняя долина,Қысқы аңғар
 ROYAL_ROAD,Royal Road,Королевская дорога,Патша жолы
-COLDEL_LESSON,"Wheel to select Ice Magic, then hit the dummy with LMB",Выбери магию колёсиком и попади по манекену ЛКМ,"Дөңгелекпен мұз сиқырын таңдап, сол жақ батырмамен нысанаға тигіз"
-ATTACK_GUIDE,Attack with the selected weapon or spell,Атака выбранным оружием или магией,Таңдалған қарумен не сиқырмен шабуылдау
-MODE_GUIDE,Wheel selects attack mode · Q casts Frost Wave after shard two,Колесо меняет атаку · Q — ледяная волна после второго осколка,Дөңгелек шабуылды ауыстырады · Q — екінші сынықтан кейін аяз толқыны
+COLDEL_LESSON,"Scroll down, hover over the dummy and press LMB","Прокрути вниз, наведи курсор на манекен и нажми ЛКМ","Дөңгелекті төмен айналдырып, меңзерді нысанаға апар да, сол жақ батырманы бас"
+ATTACK_GUIDE,Swing ahead or cast at the enemy under the pointer,Удар перед собой или магия по врагу под курсором,Алға соққы жаса немесе меңзер астындағы жауға сиқыр қолдан
+MODE_GUIDE,↑ Melee · ↓ Ice Magic · Q Frost Wave after shard two,↑ Ближний бой · ↓ Ледяная магия · Q Ледяная волна после второго осколка,↑ Жақын ұрыс · ↓ Мұз сиқыры · Q Аяз толқыны екінші сынықтан кейін
 MORE_GUIDE,Pause · Controls · Map · Inventory · Interact · Potion,Пауза · Справочник · Карта · Инвентарь · Действие · Зелье,Үзіліс · Басқару · Карта · Қоржын · Әрекет · Сусын
 Щелкунчик рухнул у подножия трона. Впервые за долгую зиму городские ворота открылись изнутри.,"The Nutcracker fell at the foot of the throne. For the first time all winter, the city gates opened from within.",Щелкунчик рухнул у подножия трона. Впервые за долгую зиму городские ворота открылись изнутри.,Шақпақша тақ түбіне құлады. Ұзақ қыста алғаш рет қала қақпасы іштен ашылды.
 "Воины, маги и стражи стояли рядом. Наследник вернул трон и оставил ворота открытыми для тех, кто верил в него.","Warriors, mages and wardens stood side by side. The heir reclaimed the throne and left the gates open.","Воины, маги и стражи стояли рядом. Наследник вернул трон и оставил ворота открытыми для тех, кто верил в него.","Жауынгерлер, сиқыршылар мен сақшылар қатар тұрды. Мұрагер тақты қайтарып, қақпаны ашық қалдырды."
@@ -190,8 +190,33 @@ LOST_TOY,Lost Toy,Потерянная игрушка,Жоғалған ойын�
 TOY_FOUND,The wooden mouse belongs to Pip.,Деревянная мышка принадлежит Крохе.,Ағаш тышқан Титтейдікі.
 RETURN_TOY,Return the toy,Вернуть игрушку,Ойыншықты қайтару
 TOY_THANKS,I thought the snow had swallowed it! Take this for the road.,"Я думала, её снег проглотил! Возьми это в дорогу.",Қар жұтып қойды деп ойладым! Мынаны жолға ал.
-BLOCK_GUIDE,RMB: shield after Shieldwatch · block attacks from the front.,ПКМ: щит после Щитового Дозора · блокирует удары спереди.,Оң жақ батырма: Қалқанкүзеттен кейін қалқан · алдыңғы соққыны бөгейді.
-MODE_KEYS,Wheel · Q,Колесо · Q,Дөңгелек · Q
+BLOCK_GUIDE,Hold F to block frontal attacks after unlocking the shield.,Удерживай F для защиты спереди после получения щита.,Қалқанды алған соң алдыңғы соққылардан қорғану үшін F пернесін басып тұр.
+MODE_KEYS,Mouse wheel · Q,Колёсико · Q,Тінтуір дөңгелегі · Q
 CREDITS_BODY,RAT KING team\nMedieval Modular House by abuhaniffah1230 · CC BY 4.0,"Команда RAT KING\nMedieval Modular House — abuhaniffah1230, CC BY 4.0","RAT KING командасы\nMedieval Modular House — abuhaniffah1230, CC BY 4.0"
 Cooldown,Cooldown,Перезарядка,Қалпына келу уақыты
-MELEE_LESSON,"Select Unarmed with the wheel, then hit the dummy with LMB",Выбери рукопашный бой колёсиком и ударь манекен ЛКМ,"Дөңгелекпен қарусыз ұрысты таңдап, нысананы сол жақ батырмамен соқ"
+MELEE_LESSON,"Scroll up, face the nearby dummy and press LMB","Прокрути вверх, встань лицом к манекену и ударь ЛКМ","Дөңгелекті жоғары айналдырып, нысанаға бет бұр да, сол жақ батырманы бас"
+FORGOTTEN_DEPTHS,Forgotten Depths,Забытые Глубины,Ұмытылған Тұңғиық
+FROSTWOOD,Frostwood,Морозный лес,Аязды орман
+IRONWOOD_ALERT,The Nutcracker bars your way!,Щелкунчик запретил тебя пропускать!,Шақпақша саған жол беруге тыйым салды!
+IRONWOOD_GOAL,Enter Ironwood and face the occupiers' guard,Войди в Железнолесье и одолей охрану захватчика,"Теміртоғайға кіріп, басқыншы күзетін жең"
+IRONWOOD_LEADER,The Nutcracker held our village by fear. You broke his grip. Take the shard and our sword; my best warrior goes with you.,Щелкунчик держал деревню страхом. Ты освободил нас. Возьми осколок и меч. С тобой пойдёт мой лучший воин.,"Шақпақша ауылды қорқынышта ұстады. Сен бізді босаттың. Сынық пен қылышты ал, үздік жауынгерім сенімен барады."
+DEPTHS_GOAL,Descend into the ruins and reach the shard altar,Спустись в руины и доберись до алтаря осколка,"Үйіндіге түсіп, сынық құрбандығына жет"
+DEPTHS_ALERT,Leave the altar untouched!,Не прикасайся к алтарю!,Құрбандық орнына тиіспе!
+DEPTHS_GUARD,Enchanted Guardian,Зачарованный хранитель,Сиқырланған сақшы
+DEPTHS_KEEPER,Keeper of the Shard,Хранитель осколка,Сынық сақшысы
+FROSTWOOD_GOAL,Follow the Frostwood trail into the order's sanctuary,Иди по тропе Морозного леса к святилищу ордена,Аязды орман соқпағымен орден ғибадатханасына жет
+FROSTWOOD_ALERT,None shall pass the sacred grove!,Чужим нет пути в священную рощу!,Қасиетті тоғайға бөгделер кірмейді!
+FROSTWOOD_LEADER,The crown answered your courage. Take the last shard and the shield; our wardens stand with you.,Корона откликнулась на твою храбрость. Возьми последний осколок и щит. Наши стражи встанут рядом с тобой.,Тәж батылдығыңа үн қатты. Соңғы сынық пен қалқанды ал. Сақшыларымыз сені қолдайды.
+CROWNFALL_ALERT,For the False King!,За Ложного короля!,Жалған патша үшін!
+FIGHT_REMAINING,Defeat the defenders · %d left,Одолей защитников · Осталось %d,Қорғаушыларды жең · %d қалды
+ALTAR_GOAL,Recover the second shard from the altar · E,Забери второй осколок с алтаря · E,Екінші сынықты құрбандық орнынан ал · E
+COLLECT_SHARD,Collect the Shard,Забрать осколок,Сынықты алу
+ENTER_THRONE_ROOM,Cross the gallery and confront the Nutcracker,Пройди через галерею к Щелкунчику,"Дәлізден өтіп, Шақпақшамен бетпе-бет кел"
+NUTCRACKER_TITLE,The Nutcracker,Щелкунчик,Шақпақша
+NUTCRACKER_CHALLENGE,"The Mouse King is gone, little heir. This kingdom is mine, and I will not give it back.","Короля мышей больше нет, маленький наследник. Королевство моё, и я его не отдам.","Тышқан патшасы енді жоқ, кішкентай мұрагер. Патшалық менікі, оны қайтармаймын."
+SIT_THRONE,Sit on the Throne,Сесть на трон,Таққа отыру
+STAND_UP,Stand Up,Встать,Орныңнан тұру
+CROWN_RECLAIMED,RAT KING — The Crown Reclaimed,RAT KING — Корона возвращена,RAT KING — Тәж қайтарылды
+MOVE_LOOK_KEYS,WASD · RMB,WASD · ПКМ,WASD · Оң жақ батырма
+MOVE_LOOK_GUIDE,Walk with WASD. Hold RMB and move the mouse to orbit.,Ходи на WASD. Удерживай ПКМ и двигай мышью для обзора.,WASD арқылы жүр. Камераны бұру үшін оң жақ батырманы басып тұрып тінтуірді қозға.
+DEFEAT_NUTCRACKER,Defeat the Nutcracker,Победи Щелкунчика,Шақпақшаны жең

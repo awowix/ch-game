@@ -1,5 +1,6 @@
 extends Node3D
 
+const CEREMONY_PATH := "res://assets/animations/coronation.tres"
 const BATTLE := preload("res://assets/animations/warrior_combat.tres")
 const SWORD := preload("res://assets/models/threshold_sword.glb")
 const Effects := preload("res://scripts/combat/frost_effects.gd")
@@ -9,6 +10,7 @@ const WALK_CLIP_SPEED := 2.1
 const RUN_CLIP_SPEED := 4.6
 
 @export var carries_sword := false
+@export var uses_ceremony := false
 @onready var animation: AnimationPlayer = find_child("AnimationPlayer", true, false) as AnimationPlayer
 @onready var skeleton: Skeleton3D = find_child("Skeleton3D", true, false) as Skeleton3D
 
@@ -27,19 +29,24 @@ var _charge_ring: MeshInstance3D
 var _orbiting_ice: Array[MeshInstance3D] = []
 var _requested := &"Idle"
 var _action_time := 0.0
+var _ceremony: AnimationLibrary
 
 func _ready() -> void:
 	_install_battle_library()
+	if uses_ceremony:
+		_install_ceremony()
 	var states := AnimationNodeStateMachine.new()
 	var clips: Array[StringName] = []
 	for state_name: StringName in CLIPS:
 		if animation.has_animation(state_name):
 			clips.append(state_name)
 	clips.append_array([&"GuardStrike"] if carries_sword else [&"SwordSlash", &"FrostCast", &"Guard"])
+	if _ceremony != null:
+		clips.append_array(_ceremony.get_animation_list())
 	for state_name: StringName in clips:
 		var clip := animation.get_animation(_animation_name(state_name))
 		var gait: bool = state_name in [&"Walk", &"Run"]
-		clip.loop_mode = Animation.LOOP_LINEAR if gait or state_name == &"Idle" else Animation.LOOP_NONE
+		clip.loop_mode = Animation.LOOP_LINEAR if gait or state_name in [&"Idle", &"SittingIdle"] else Animation.LOOP_NONE
 		states.add_node(state_name, _clip_node(state_name, gait or state_name == &"GuardStrike"))
 	for from: StringName in clips:
 		for to: StringName in clips:
@@ -90,7 +97,29 @@ func _install_battle_library() -> void:
 		library.add_animation(&"Guard", guard)
 	animation.add_animation_library(&"battle", library)
 
+func _install_ceremony() -> void:
+	if not ResourceLoader.exists(CEREMONY_PATH):
+		return
+	var original := load(CEREMONY_PATH) as AnimationLibrary
+	_ceremony = AnimationLibrary.new()
+	var path := animation.get_node(animation.root_node).get_path_to(skeleton)
+	for name in original.get_animation_list():
+		var clip := original.get_animation(name).duplicate() as Animation
+		for index in clip.get_track_count():
+			var bone := clip.track_get_path(index).get_concatenated_subnames()
+			clip.track_set_path(index, NodePath("%s:%s" % [path, bone]))
+		_ceremony.add_animation(name, clip)
+	animation.add_animation_library(&"ceremony", _ceremony)
+
+func ceremony_clip(clip: StringName) -> float:
+	if _ceremony == null or not _ceremony.has_animation(clip):
+		return 0.0
+	play_action(clip)
+	return _action_time
+
 func _animation_name(state_name: StringName) -> StringName:
+	if _ceremony != null and _ceremony.has_animation(state_name):
+		return StringName("ceremony/" + state_name)
 	return StringName("battle/" + state_name) if BATTLE.has_animation(state_name) or state_name == &"Guard" else state_name
 
 func _clip_node(clip_name: StringName, adjustable: bool) -> AnimationNode:

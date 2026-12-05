@@ -1,18 +1,24 @@
 extends Node3D
 
+const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const SNOW_SHADER := preload("res://assets/materials/storybook_snow.gdshader")
-const COTTAGE := preload("res://scenes/locations/cottage.tscn")
+const CrownfallHall := preload("res://scripts/locations/crownfall_hall.gd")
+const TIMBER_HOUSE := preload("res://scenes/locations/medieval_house_ochre.tscn")
+const SLATE_HOUSE := preload("res://scenes/locations/medieval_house_slate.tscn")
+const RUIN_KIT := preload("res://assets/models/forgotten_depths_modules.glb")
+const SPRUCE := preload("res://assets/models/frostwood_spruce.glb")
+const WINTER_FORTRESS := preload("res://assets/models/crownfall_fortress.glb")
 const FIR := preload("res://scenes/locations/fir.tscn")
 const LANTERN := preload("res://scenes/locations/lantern.tscn")
 
 var chapter := 1
-var gate_name := ""
-var obstacles: Array[Rect2] = []
+var hall: Node3D
+var ruin_meshes: Dictionary[String, Mesh] = {}
 var materials: Dictionary[String, StandardMaterial3D] = {}
 
 func build(map_index: int) -> void:
 	chapter = map_index
-	var snow: String = ["#b5cbdc", "#aecfe5", "#a3bcca", "#b0c0d2"][chapter - 1]
+	var snow: String = ["#b5cbdc", "#aecfe5", "#a0b7bf", "#a4b4c4"][chapter - 1]
 	var accent: String = ["#964b32", "#416dbc", "#454e66", "#7b2035"][chapter - 1]
 	materials["snow"] = _material(snow)
 	materials["path"] = _material("#8fa9bb")
@@ -26,22 +32,30 @@ func build(map_index: int) -> void:
 	materials["ice"] = _material("#76cbff", true)
 	_lighting(Color(accent))
 	_terrain()
-	_winter_sky()
+	if chapter in [2, 3]:
+		_load_ruin_kit()
+	if chapter != 2:
+		_winter_sky()
 	for side in [-1.0, 1.0]:
-		for z in [13.0, 3.0, -6.5]:
-			_house(Vector3(side * 12.1, 0, z), -side * (1.30 + z * 0.012))
-			_prop(LANTERN, Vector3(side * 6.8, 0, z + 1.35))
+		if chapter in [1, 4]:
+			for z in [13.0, 3.0, -6.5]:
+				_house(Vector3(side * 12.1, 0, z), -side * (1.30 + z * 0.012))
+				_prop(LANTERN, Vector3(side * 6.8, 0, z + 1.35))
 		for z in [-29.0, -18.0, 6.5, 16.4]:
 			_prop(LANTERN, Vector3(side * 4.4, 0, z))
 		wall(Vector3(side * 17.6, 1.15, -6), Vector3(0.9, 2.3, 55.8))
 		wall(Vector3(side * 10.0, 1.0, 20.0), Vector3(15.3, 2.0, 0.8))
-		wall(Vector3(side * 10.0, 1.2, -33.0), Vector3(15.3, 2.4, 0.85))
+		if chapter != 4:
+			wall(Vector3(side * 10.0, 1.2, -33.0), Vector3(15.3, 2.4, 0.85))
 		for k in 5:
 			var fir := _prop(FIR, Vector3(side * (19.4 + (k % 2) * 3.9), 0, 17.0 - k * 10.7))
 			fir.rotation.y = k * 0.8
 		_pylon(Vector3(side * 3.05, 0, 19.0), 2.9)
 		_banner(Vector3(side * 4.4, 2.3, -25.5))
-	box(Vector3(0, 3.0, 19.0), Vector3(6.7, 0.34, 0.65), "wood", true, false)
+	box(Vector3(0, 3.0, 19.0), Vector3(6.7, 0.34, 0.65), "wood", true)
+	if chapter in [1, 3]:
+		wall(Vector3(0, 1.2, -33.0), Vector3(5.3, 2.4, 0.85))
+		wall(Vector3(0, 1.0, 20.0), Vector3(5.3, 2.0, 0.8))
 
 	match chapter:
 		1:
@@ -51,32 +65,22 @@ func build(map_index: int) -> void:
 			_well(Vector3(8.3, 0, -2.0))
 			_fire(Vector3(-7.7, 0, -0.7))
 			_house(Vector3(12.6, 0, -13.5), -1.3)
+			_ironwood_furnishings()
 		2:
-			_altar(Vector3(0, 0, -22.5), "ice")
-			for v in [Vector3(-6.8,0,-2), Vector3(8,0,-3), Vector3(-7,0,-21), Vector3(7,0,-24), Vector3(9,0,10)]:
-				_crystal(v)
-			_marker_arch(Vector3(0,0,-11), "ice")
+			_forgotten_depths()
 		3:
-			for v in [Vector3(-13,0,-23),Vector3(13,0,-23),Vector3(-14,0,16),Vector3(14,0,16)]:
-				_tower(v, 5.3)
-			_house(Vector3(-12.3, 0, -17), 1.33)
-			_house(Vector3(12.3, 0, -17), -1.33)
-			_rack(Vector3(8, 0, -9))
-			_fire(Vector3(-7, 0, -9))
-			_altar(Vector3(0, 0, -22.5), "trim")
+			_frostwood()
 		4:
-			wall(Vector3(0,1.25,-33), Vector3(6.0,2.5,0.85))
-			for v in [Vector3(-13,0,-22),Vector3(13,0,-22),Vector3(-7.1,0,-30),Vector3(7.1,0,-30)]:
-				_tower(v, 7.0)
-			_marker_arch(Vector3(0,0,-15.0), "accent")
-			box(Vector3(0, 0.035, -24), Vector3(3.6, 0.06, 17.7), "accent")
-			_throne_hall()
-			for x in [-8.0, 8.0]:
-				_banner(Vector3(x, 3.85, -29))
-				_banner(Vector3(x, 2.35, -18))
-	_build_navigation()
+			_fortress_approach()
+			hall = CrownfallHall.new()
+			hall.name = "CrownfallHall"
+			add_child(hall)
+			hall.build()
+	LevelNavigation.build(self, "settlement_%d" % chapter, AABB(Vector3(-18.2,-2,-72 if chapter == 4 else -35), Vector3(36.4,11,94 if chapter == 4 else 57)), chapter == 4)
 
 func _terrain_height(x: float, z: float) -> float:
+	if chapter == 2:
+		return 0.0
 	var bank := smoothstep(5.6, 17.0, absf(x))
 	var corners := smoothstep(15.0, 26.0, absf(x))
 	return (sin(x * 0.53 + z * 0.24) * 0.25 + sin(z * 0.46 - x * 0.19) * 0.20) * bank + corners * (0.65 + sin(z * 0.29) * 0.36)
@@ -85,7 +89,7 @@ func _terrain() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for x in range(-40, 40):
-		for z in range(-45, 30):
+		for z in range(-29 if chapter == 4 else -45, 30):
 			for v in [Vector2i(x,z), Vector2i(x+1,z), Vector2i(x+1,z+1), Vector2i(x,z), Vector2i(x+1,z+1), Vector2i(x,z+1)]:
 				tool.add_vertex(Vector3(v.x, _terrain_height(v.x, v.y), v.y))
 	tool.generate_normals()
@@ -96,7 +100,7 @@ func _terrain() -> void:
 	snow.set_shader_parameter("snow", materials["snow"].albedo_color)
 	snow.set_shader_parameter("winding", 0.67)
 	snow.set_shader_parameter("lane_width", 3.05)
-	surface.material_override = snow
+	surface.material_override = materials["stone"] if chapter == 2 else snow
 	add_child(surface)
 	surface.create_trimesh_collision()
 
@@ -110,7 +114,10 @@ func _winter_sky() -> void:
 			ridge.scale = Vector3(17, 11 + (i % 3) * 4, 22)
 			ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in 8:
-		var backdrop := _mesh(hills, Vector3(-37 + i * 10.7, -4.0, -55 - (i % 3) * 5.0), "stone")
+		var x := -37.0 + i * 10.7
+		if chapter == 4 and absf(x) < 23.0:
+			continue
+		var backdrop := _mesh(hills, Vector3(x, -4.0, -55 - (i % 3) * 5.0), "stone")
 		backdrop.scale = Vector3(16, 18 + (i % 3) * 5, 14)
 		backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var snowflakes := CPUParticles3D.new()
@@ -171,10 +178,16 @@ func _lighting(accent: Color) -> void:
 	sun.light_color = Color("#ffe3c6") if chapter == 1 else Color("#d8eaff")
 	sun.shadow_enabled = GameSettings.quality > 0
 	sun.directional_shadow_max_distance = 36.0
-	sun.light_energy = 0.96
+	sun.light_energy = [0.83, 0.26, 0.72, 0.67][chapter - 1]
+	if chapter == 2:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color("#1f2233")
+		env.ambient_light_energy = 0.34
+		env.fog_light_color = Color("#31394d")
+		env.fog_density = 0.015
 	add_child(sun)
 
-func box(at: Vector3, size: Vector3, material: String, solid := false, nav_block := true) -> Node3D:
+func box(at: Vector3, size: Vector3, material: String, solid := false) -> Node3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var root: Node3D = StaticBody3D.new() if solid else Node3D.new()
@@ -192,8 +205,6 @@ func box(at: Vector3, size: Vector3, material: String, solid := false, nav_block
 		shape.size = size
 		collider.shape = shape
 		root.add_child(collider)
-		if nav_block:
-			obstacles.append(Rect2(Vector2(at.x - size.x * 0.5, at.z - size.z * 0.5), Vector2(size.x, size.z)).grow(0.55))
 	return root
 
 func wall(at: Vector3, size: Vector3) -> void:
@@ -203,85 +214,31 @@ func wall(at: Vector3, size: Vector3) -> void:
 func _prop(asset: PackedScene, at: Vector3) -> Node3D:
 	var item := asset.instantiate() as Node3D
 	item.position = at
-	add_child(item)
+	add_child(item, true)
 	return item
 
 func _house(at: Vector3, yaw: float) -> void:
-	var h := _prop(COTTAGE, at + Vector3.UP * _terrain_height(at.x, at.z))
-	h.rotation.y = yaw
-	var variant := "frosthaven_roof_module" if chapter == 2 else "ironwood_roof_module"
-	var roof := _optional_model(variant, h)
-	if is_instance_valid(roof):
-		roof.position = Vector3(0, 2.86, 0)
-		roof.scale = Vector3(2.64, 2.38, 5.35)
-	var bay := _optional_model("storybook_window_module", h)
-	if is_instance_valid(bay):
-		bay.position = Vector3(1.30 if at.z > 0 else -1.22, 1.05, 1.75)
-		bay.rotation.y = -PI * 0.5
-		bay.scale = Vector3.ONE * 1.45
-	var wreath := MeshInstance3D.new()
-	var needles := TorusMesh.new()
-	needles.inner_radius = 0.21
-	needles.outer_radius = 0.31
-	needles.rings = 12
-	needles.ring_segments = 8
-	wreath.mesh = needles
-	wreath.material_override = materials["pine"]
-	wreath.position = Vector3(0, 1.96, 1.80)
-	wreath.rotation.x = PI * 0.5
-	wreath.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	h.add_child(wreath)
-	var bow := MeshInstance3D.new()
-	var knot := BoxMesh.new()
-	knot.size = Vector3(0.23, 0.075, 0.051)
-	bow.mesh = knot
-	bow.material_override = materials["ribbon"]
-	bow.position = wreath.position + Vector3(0, -0.22, 0.03)
-	bow.rotation.z = 0.21
-	bow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	h.add_child(bow)
-	var chimney := box(at + Vector3(0.85, 3.68, -0.60), Vector3(0.54, 1.18, 0.58), "stone")
-	chimney.rotation.y = yaw
-	_chimney_smoke(chimney)
-	for x in [-0.82, 0.0, 0.82]:
-		var sparkle := _mesh(SphereMesh.new(), at + Vector3(x, 1.84 + absf(x) * 0.11, 1.76), "fire")
-		sparkle.scale = Vector3.ONE * 0.075
-	obstacles.append(Rect2(Vector2(at.x, at.z) - Vector2(3.1, 3.1), Vector2(6.2, 6.2)))
+	var use_slate := chapter == 3 or (chapter == 1 and (at.x < 0) == (at.z < 9))
+	var house := _prop(SLATE_HOUSE if use_slate else TIMBER_HOUSE, at + Vector3.UP * _terrain_height(at.x, at.z))
+	house.rotation.y = yaw
 
-func _optional_model(name: String, host: Node3D) -> Node3D:
-	var path := "res://assets/models/%s.glb" % name
-	if not ResourceLoader.exists(path):
-		return null
-	var asset := load(path) as PackedScene
-	if asset == null:
-		return null
-	var item := asset.instantiate() as Node3D
-	host.add_child(item)
-	return item
+func _load_ruin_kit() -> void:
+	var library := RUIN_KIT.instantiate()
+	for module: MeshInstance3D in library.find_children("*", "MeshInstance3D", true, false):
+		ruin_meshes[module.name] = module.mesh
+	library.free()
 
-func _chimney_smoke(host: Node3D) -> void:
-	var smoke := CPUParticles3D.new()
-	smoke.amount = 5
-	smoke.lifetime = 3.2
-	smoke.position.y = 0.66
-	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.direction = Vector3(0.26, 1, 0)
-	smoke.initial_velocity_min = 0.58
-	smoke.initial_velocity_max = 0.83
-	smoke.gravity = Vector3(0.10, 0.04, 0)
-	smoke.color_ramp = Gradient.new()
-	smoke.color_ramp.colors = PackedColorArray([Color(0.79, 0.79, 0.81, 0.35), Color(0.81, 0.83, 0.86, 0.0)])
-	var puff := SphereMesh.new()
-	puff.radius = 0.17
-	puff.height = 0.29
-	puff.radial_segments = 7
-	puff.rings = 4
-	var white := StandardMaterial3D.new()
-	white.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	white.vertex_color_use_as_albedo = true
-	puff.material = white
-	smoke.mesh = puff
-	host.add_child(smoke)
+func _ruin(module: String, at: Vector3, yaw := 0.0, size := Vector3.ONE, solid := false) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = module
+	part.mesh = ruin_meshes[module]
+	part.position = at
+	part.rotation.y = yaw
+	part.scale = size
+	add_child(part, true)
+	if solid:
+		part.create_trimesh_collision()
+	return part
 
 func _pylon(at: Vector3, height: float) -> void:
 	wall(at + Vector3.UP * height * 0.5, Vector3(0.55, height, 0.7))
@@ -319,6 +276,7 @@ func _well(at: Vector3) -> void:
 	cylinder.bottom_radius = 0.9
 	cylinder.height = 0.7
 	_mesh(cylinder, at + Vector3.UP * 0.35, "stone")
+	_static_bounds(at + Vector3.UP * 0.34, Vector3(1.55,0.72,1.55))
 	for x in [-0.76, 0.76]:
 		box(at + Vector3(x, 0.99, 0), Vector3(0.1, 1.96, 0.12), "wood")
 	box(at + Vector3.UP * 1.85, Vector3(1.97, 0.16, 1.1), "wood")
@@ -335,47 +293,155 @@ func _altar(at: Vector3, tone: String) -> void:
 	box(at + Vector3.UP * 0.63, Vector3(1.0, 0.18, 0.95), tone)
 
 func _crystal(at: Vector3) -> void:
+	_static_bounds(at + Vector3.UP * 0.37, Vector3(0.65,0.75,0.65))
 	var form := PrismMesh.new()
 	form.size = Vector3(0.9, 2.65, 0.7)
 	var crystal := _mesh(form, at + Vector3.UP * 1.15, "ice")
 	crystal.rotation.z = 0.17
 	_light(at + Vector3.UP, Color("#67bafb"), 5.0)
 
-func _throne_hall() -> void:
-	var throne := Vector3(0, 0, -31)
-	box(throne + Vector3.UP * 0.17, Vector3(6.0,0.34,1.85), "stone", true)
-	box(throne + Vector3(0,0.60,-0.25), Vector3(1.65,0.54,0.92), "accent")
-	box(throne + Vector3(0,1.43,-0.71), Vector3(1.94,2.10,0.38), "wood")
-	box(throne + Vector3(0,1.57,-0.49), Vector3(1.49,1.69,0.13), "accent")
-	box(throne + Vector3(0,2.49,-0.72), Vector3(1.93,0.13,0.46), "trim")
+func _ironwood_furnishings() -> void:
 	for side in [-1.0, 1.0]:
-		box(throne + Vector3(side * 0.86,0.86,-0.23), Vector3(0.22,0.48,0.94), "trim")
-		for z in [-21.0,-27.0,-31.1]:
-			wall(Vector3(side * 9.7, 3.25, z), Vector3(0.82,6.5,0.82))
-		box(Vector3(side * 9.4,6.47,-26.2), Vector3(1.3,0.45,12.6), "wood")
-	for z in [-21.0,-26.9,-31.0]:
-		box(Vector3(0,6.58,z), Vector3(20.5,0.43,0.69), "wood")
+		for z in [11.0, -9.0]:
+			var x: float = side * 10.9
+			for i in 4:
+				box(Vector3(x + i * 0.65 - 0.97, 0.52, z), Vector3(0.12,1.08,0.16), "wood")
+			box(Vector3(x,0.37,z), Vector3(2.20,0.11,0.22), "trim", true)
+			box(Vector3(x,0.75,z), Vector3(2.20,0.14,0.18), "wood", true)
+	for p in [Vector3(-9.7,0,8.9),Vector3(9.5,0,5.1),Vector3(-11.4,0,-14.2),Vector3(10.1,0,-16.7)]:
+		var vessel := CylinderMesh.new()
+		vessel.top_radius = 0.35
+		vessel.bottom_radius = 0.39
+		vessel.radial_segments = 12
+		vessel.height = 0.78
+		_mesh(vessel, p + Vector3.UP * 0.39, "wood")
+		for y in [0.16,0.62]:
+			var band := CylinderMesh.new()
+			band.top_radius = 0.399
+			band.bottom_radius = 0.399
+			band.radial_segments = 12
+			band.height = 0.055
+			_mesh(band, p + Vector3.UP * y, "stone")
+		_static_bounds(p + Vector3.UP * 0.4, Vector3(0.67,0.8,0.67))
+		box(p + Vector3(0.83,0.23,0.22), Vector3(0.57,0.48,0.58), "trim", true)
 
+func _forgotten_depths() -> void:
+	materials["stone"].albedo_color = Color("#353544")
+	for z in range(-29, 19, 3):
+		for column in range(-4, 5):
+			var module := "CarvedTile" if column == 0 and z % 2 == 0 else ("CornerTile" if abs(column) == 4 else "StoneTile")
+			_ruin(module, Vector3(column * 3.0, -0.23, z))
+		for column in range(-4, 5):
+			_ruin("StoneTile", Vector3(column * 3.0, 6.3, z))
 	for side in [-1.0, 1.0]:
-		for z in [-23.0, -27.5, -31.8]:
-			var shelf := Vector3(side * 7.2, 1.25, z)
-			box(shelf, Vector3(0.70, 0.16, 0.61), "trim")
-			for i in 3:
-				var candle := shelf + Vector3(-0.20 + 0.2 * i, 0.23 + 0.12 * (i % 2), 0)
-				box(candle, Vector3(0.095, 0.34 + 0.08 * (i % 2), 0.10), "snow")
-				var flame := _mesh(SphereMesh.new(), candle + Vector3.UP * 0.23, "fire")
-				flame.scale = Vector3(0.070, 0.13, 0.07)
-		box(Vector3(side * 5.2, 3.05, -32.56), Vector3(1.15, 3.1, 0.14), "ice")
-		for y in [2.1, 3.0, 3.95]:
-			box(Vector3(side * 5.2, y, -32.44), Vector3(1.2, 0.08, 0.11), "trim")
-	_light(Vector3(0, 4.0, -30.4), Color("#ffbd72"), 9.5)
-	var brass := TorusMesh.new()
-	brass.inner_radius = 0.74
-	brass.outer_radius = 0.83
-	_mesh(brass, Vector3(0, 4.65, -25.8), "trim")
-	for i in 6:
-		var spoke := Vector3(cos(i * TAU / 6.0), 0, sin(i * TAU / 6.0))
-		box(Vector3(0, 4.82, -25.8) + spoke * 0.78, Vector3(0.08, 0.37, 0.08), "fire")
+		var yaw: float = side * -PI * 0.5
+		for z in range(-29, 20, 3):
+			_ruin("WallPanel", Vector3(side * 13.85, 0, z), yaw, Vector3(1.0, 1.98, 1.02), true)
+		for z in [12.3, 6.4, -1.8, -10.1, -16.5, -25.7]:
+			var pier := Vector3(side * 5.5, -0.03, z)
+			_ruin("CarvedPier", pier, 0.0, Vector3(1.22, 1.58, 1.22), true)
+			_ruin("Cornice", pier + Vector3.UP * 4.9, 0.0, Vector3(1.35, 1, 1.22))
+			_ruin("Brazier", pier + Vector3(-side * 0.55, 2.55, 0.48))
+			_light(pier + Vector3(-side * 1.0, 2.58, 0.50), Color("#f2a66b"), 8.1)
+			_ruin("FloorBorder", Vector3(side * 4.0, -0.215, z))
+		for z in [-22.5, -13.2, 4.4]:
+			_ruin("WallBase", Vector3(side * 10.8, -0.15, z), yaw, Vector3(1.4, 0.75, 1.60), true)
+			_crystal(Vector3(side * 10.7, 0, z + 1.5))
+		_ruin("StairJamb", Vector3(side * 3.2, 0.0, -26.8), 0.0, Vector3(1.0, 2.4, 1.65), true)
+		_ruin("Rail", Vector3(side * 7.4, 0.0, -27.2), PI * 0.5, Vector3(1.2, 1.55, 1.2), true)
+	for x in range(-12, 13, 3):
+		_ruin("WallPanel", Vector3(x, 0, -31.4), 0.0, Vector3(1.0, 1.98, 1.10), true)
+	var altar := Vector3(0, 0, -27.15)
+	_ruin("InsigniaDisk", altar + Vector3.DOWN * 0.04, 0.0, Vector3(1.68, 0.55, 1.68))
+	_ruin("FloorMedallion", altar + Vector3.UP * 0.17, 0.0, Vector3.ONE * 2.0)
+	_ruin("StoneBase", altar + Vector3(0, 0, -1.55), 0.0, Vector3(1.8, 0.72, 1.25), true)
+	_ruin("DoorTrim", altar + Vector3(0, 3.5, -2.7), PI, Vector3(1.9, 2.6, 0.65)).rotation.x = PI * 0.5
+	_ruin("Pendant", altar + Vector3(0, 4.28, 0.45), 0.0, Vector3.ONE * 1.3)
+	for link in 5:
+		_ruin("ChainLink", altar + Vector3(0, 5.21 + link * 0.17, 0.45), link * PI * 0.5)
+	_ruin("Stair", altar + Vector3(0, 0.0, -2.55), PI, Vector3(1.25, 0.36, 0.62), true)
+	for side in [-1.0, 1.0]:
+		_ruin("InsigniaStud", altar + Vector3(side * 2.75, 0.0, 1.60))
+	_altar(altar, "ice")
+	for i in 7:
+		var trap := box(Vector3(-2.4 + i * 0.8, 0.067, -11.7), Vector3(0.68, 0.045, 0.88), "ice")
+		trap.rotation.y = PI * 0.25
+	_light(Vector3(0, 1.4, -11.7), Color("#6dbbcf"), 6.1)
+
+func _frostwood() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 18641
+	for side in [-1.0, 1.0]:
+		var lodges := [Vector3(side * 11.8, 0, 10.6), Vector3(side * 12.1, 0, -8.4), Vector3(side * 13.4, 0, -20.4)]
+		for i in lodges.size():
+			var at: Vector3 = lodges[i]
+			at.z += side * (1.9 if i % 2 == 0 else -1.4)
+			_house(at, -side * (1.20 + i * 0.17))
+			_prop(LANTERN, Vector3(side * 8.4, 0, at.z + 1.35))
+		for z in [15.2, 0.4, -14.7, -29.2]:
+			var root := Vector3(side * 13.0, _terrain_height(side * 13.0, z), z)
+			var spruce := _prop(SPRUCE, root)
+			spruce.scale = Vector3.ONE * 1.7
+			_solid_trunk(root, 1.7)
+		for i in 20:
+			var z := 22.0 - i * 2.95
+			var x: float = side * rng.randf_range(16.0, 25.6)
+			var root := Vector3(x, _terrain_height(x,z), z)
+			var tree := _prop(SPRUCE, root)
+			tree.scale = Vector3.ONE * rng.randf_range(1.15, 1.94)
+			tree.rotation.y = rng.randf_range(0,TAU)
+			_solid_trunk(root, tree.scale.y)
+			if i % 3 == 0:
+				var rock := SphereMesh.new()
+				rock.radial_segments = 6
+				rock.rings = 4
+				_mesh(rock, root + Vector3(0,0.27,1.45), "stone").scale = Vector3(2.9,2.0,1.9)
+				_static_bounds(root + Vector3(0,0.32,1.45), Vector3(1.46,0.98,1.12))
+		for z in [-21.8, -12.5, 3.5]:
+			_crystal(Vector3(side * 4.6,0,z))
+		_ruin("CarvedPier", Vector3(side * 3.9, 0, -23.7), side * 0.13, Vector3(1.1, 1.30, 1.10), true)
+		_ruin("Cornice", Vector3(side * 3.9, 4.15, -23.7), 0.0, Vector3.ONE * 1.23)
+	_ruin("WallBase", Vector3(0, 4.39, -23.7), 0.0, Vector3(2.99, 0.76, 1.35), true)
+	for z in [-7.0, -4.0]:
+		_ruin("StoneTile", Vector3(0, -0.21, z), 0.0, Vector3(1.80, 1.0, 1.0))
+	_ruin("InsigniaDisk", Vector3(0, -0.05, -24.25), 0.0, Vector3(1.25, 0.36, 1.25))
+	_altar(Vector3(0, 0, -23.6), "ice")
+
+func _static_bounds(at: Vector3, span: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = at
+	var collider := CollisionShape3D.new()
+	var bounds := BoxShape3D.new()
+	bounds.size = span
+	collider.shape = bounds
+	body.add_child(collider)
+	add_child(body)
+
+func _solid_trunk(at: Vector3, scale_factor: float) -> void:
+	var body := StaticBody3D.new()
+	body.position = at + Vector3.UP * 0.6
+	var collider := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.20 * scale_factor
+	shape.height = 1.3
+	collider.shape = shape
+	body.add_child(collider)
+	add_child(body)
+
+func _fortress_approach() -> void:
+	var fortress := _prop(WINTER_FORTRESS, Vector3(0, -4.50, 22.0))
+	fortress.name = "WinterFortress"
+	fortress.scale = Vector3.ONE * 3.4
+	for section: MeshInstance3D in fortress.find_children("*", "MeshInstance3D", true, false):
+		section.create_trimesh_collision()
+		var collision := section.get_child(section.get_child_count() - 1).get_child(0) as CollisionShape3D
+		if collision != null and collision.shape is ConcavePolygonShape3D:
+			collision.shape.backface_collision = true
+	_marker_arch(Vector3(0,0,-26.0), "accent")
+	box(Vector3(0,-0.14,-27.9), Vector3(18,0.28,3.5), "stone", true)
+	for side in [-1.0, 1.0]:
+		wall(Vector3(side * 12.2, 1.6, -26), Vector3(6.0, 3.2, 0.9))
+		_banner(Vector3(side * 4.4, 3.4, -25.5))
 
 func _marker_arch(at: Vector3, tone: String) -> void:
 	for x in [-5.1, 5.1]:
@@ -402,28 +468,3 @@ func _light(at: Vector3, tone: Color, span: float) -> void:
 	node.omni_range = span
 	node.light_energy = 1.3
 	add_child(node)
-
-func _build_navigation() -> void:
-	var region := NavigationRegion3D.new()
-	region.name = "RoadNavigation"
-	var surface := NavigationMesh.new()
-	var vertices := PackedVector3Array()
-	const WIDTH := 33
-	const ROWS := 52
-	for j in ROWS:
-		for i in WIDTH:
-			vertices.append(Vector3(i - 16, _terrain_height(i - 16, j - 32), j - 32))
-	surface.vertices = vertices
-	for j in ROWS - 1:
-		for i in WIDTH - 1:
-			var center := Vector2(i - 15.5, j - 31.5)
-			var blocked := false
-			for obstacle in obstacles:
-				if obstacle.has_point(center):
-					blocked = true
-					break
-			if not blocked:
-				var v := j * WIDTH + i
-				surface.add_polygon(PackedInt32Array([v, v + 1, v + WIDTH + 1, v + WIDTH]))
-	region.navigation_mesh = surface
-	add_child(region)

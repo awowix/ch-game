@@ -5,6 +5,7 @@ const SPEED := 18.0
 
 var direction := Vector3.FORWARD
 var source: CharacterBody3D
+var seek_point: Node3D
 var collision_layers := 5
 var maximum_distance := INF
 var lifetime := 1.35
@@ -27,6 +28,11 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(source) or (source.is_in_group("hero") and not source.active):
 		queue_free()
 		return
+	if is_instance_valid(seek_point):
+		var to_target := seek_point.global_position - global_position
+		if not to_target.is_zero_approx():
+			direction = to_target.normalized()
+			look_at(global_position + direction, Vector3.FORWARD if absf(direction.dot(Vector3.UP)) > 0.98 else Vector3.UP)
 	var distance := minf(maximum_distance, SPEED * minf(strength, 1.25) * delta)
 	var destination := global_position + direction * distance
 	var query := PhysicsRayQueryParameters3D.create(global_position, destination, collision_layers)

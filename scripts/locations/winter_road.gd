@@ -1,5 +1,6 @@
 extends Node3D
 
+const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Hero := preload("res://scenes/characters/player.tscn")
 const Hud := preload("res://scenes/ui/camp_hud.tscn")
 const Overlay := preload("res://scripts/ui/journey_overlay.gd")
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_surface()
 	_scenery(landscape)
 	_road_boundaries()
+	LevelNavigation.build(self, "road_%d" % edge, AABB(Vector3(-19,-2,-49), Vector3(38,9,81)))
 	player = Hero.instantiate() as CharacterBody3D
 	var entry := Vector3(0, 0, -43.8 if Journey.progress.arrival_from_north else 27.2)
 	checkpoint = _ground(entry, 0.10)
@@ -127,8 +129,6 @@ func _surface() -> void:
 			points.push_back(_ground(Vector3(x - 22, 0, z - 51)))
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var navigation := NavigationMesh.new()
-	navigation.vertices = points
 	for z in ROWS - 1:
 		for x in WIDTH - 1:
 			var a := z * WIDTH + x
@@ -137,8 +137,6 @@ func _surface() -> void:
 			var d := c + 1
 			for index in [a, b, d, a, d, c]:
 				mesh.add_vertex(points[index])
-			if x > 9 and x < 34:
-				navigation.add_polygon(PackedInt32Array([a, b, d, c]))
 	mesh.generate_normals()
 	var surface := MeshInstance3D.new()
 	surface.mesh = mesh.commit()
@@ -148,9 +146,6 @@ func _surface() -> void:
 	surface.material_override = snow
 	add_child(surface)
 	surface.create_trimesh_collision()
-	var region := NavigationRegion3D.new()
-	region.navigation_mesh = navigation
-	add_child(region)
 
 func _scenery(world: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()

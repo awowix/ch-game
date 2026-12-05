@@ -1,11 +1,12 @@
 extends Node3D
 
+const Hall := preload("res://scripts/locations/crownfall_hall.gd")
+const Effects := preload("res://scripts/combat/frost_effects.gd")
 const Hero := preload("res://scenes/characters/player.tscn")
 const Hud := preload("res://scenes/ui/camp_hud.tscn")
 const Guard := preload("res://scenes/characters/guard.tscn")
 const Overlay := preload("res://scripts/ui/journey_overlay.gd")
 const World := preload("res://scripts/locations/settlement_world.gd")
-const Road := preload("res://scripts/locations/road_exit.gd")
 const Chest := preload("res://scripts/locations/supply_chest.gd")
 const Interaction := preload("res://scripts/locations/interaction.gd")
 const Resident := preload("res://scripts/characters/resident.gd")
@@ -18,7 +19,6 @@ const SHARD_NOTICES := ["", "Первый осколок · Меч и подде
 var player: CharacterBody3D
 var hud: CanvasLayer
 var overlay: CanvasLayer
-var road: Node3D
 var arena: Node3D
 var leader: CharacterBody3D
 var residents: Array[CharacterBody3D] = []
@@ -29,18 +29,29 @@ var checkpoint := Vector3(0, 0.06, 16.5)
 var dead := false
 var _boss: CharacterBody3D
 var _marker: Label3D
+var _hall: Node3D
+var _coronation_camera: Camera3D
+var _crown: Node3D
+var _seat_entry: Node3D
+var _sitting := false
+var _boss_intro := false
+var _palace_lock: CollisionShape3D
+var _altar: Node3D
+var _trap_time := 0.0
+var _opening_door: Node3D
 
 func _ready() -> void:
 	var world := World.new()
 	add_child(world)
 	world.build(chapter)
+	_hall = world.hall
 	arena = Node3D.new()
 	arena.name = "Opponents"
 	add_child(arena)
 	if chapter == 4 and _stage() >= 2:
-		checkpoint = Vector3(0,0.06,-17.1)
+		checkpoint = Hall.SAFE_SPAWN
 	player = Hero.instantiate() as CharacterBody3D
-	player.position = Vector3(0, 0.06, -29.0) if Journey.progress.arrival_from_north else checkpoint
+	player.position = checkpoint
 	add_child(player)
 	hud = Hud.instantiate() as CanvasLayer
 	add_child(hud)
@@ -63,41 +74,100 @@ func _ready() -> void:
 	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(_marker)
 	if chapter < 4:
-		road = Road.new()
-		road.position = Vector3(0, 0, -33)
-		road.player = player
-		road.next_chapter = chapter + 1
-		add_child(road)
 		_spawn_village()
-	var back := Road.new()
-	back.position = Vector3(0, 0, 20)
-	back.rotation.y = PI
-	back.next_chapter = chapter - 1
-	back.player = player
-	add_child(back)
-	back.set_open()
 	_spawn_followers()
 	if _stage() == 1:
 		_spawn_challenge()
+	_place_supplies("settlement_%d" % chapter,
+		[Vector3(10, 0, -9), Vector3(-11, 0, -19.8), Vector3(9, 0, -24), Vector3(-7.9, 0, 10.6)][chapter - 1],
+		["HEARTHSTONE", "ICE_CHARM", "IRON_TOKEN", ""][chapter - 1])
+	_place_supplies("road_%d" % (chapter - 1),
+		[Vector3(6.5, 0, -13.8), Vector3(10.25, 0, -16.7), Vector3(-7.8, 0, -15.2), Vector3(7.8, 0, 13.5)][chapter - 1])
+	if chapter == 1 and not Journey.progress.collections.has("lost_toy"):
+		_place_lost_toy()
+	if chapter == 4:
+		var throne := Node3D.new()
+		throne.position = Hall.THRONE_INTERACT
+		add_child(throne)
+		_seat_entry = Interaction.register(throne, "SIT_THRONE" if Journey.progress.throne_claimed else "CLAIM_THRONE", _claim_throne, func() -> bool: return _stage() == 3 and not player.cinematic, 3.2)
+		var gate := StaticBody3D.new()
+		gate.position = Hall.ENTRANCE + Vector3.UP * 2.4
+		add_child(gate)
+		_palace_lock = CollisionShape3D.new()
+		var bounds := BoxShape3D.new()
+		bounds.size = Vector3(18.2, 4.8, 0.5)
+		_palace_lock.shape = bounds
+		gate.add_child(_palace_lock)
+		_opening_door = gate
+		_make_palace_gate(gate)
+	elif chapter == 2:
+		_altar = Node3D.new()
+		_altar.position = Vector3(0, 0.35, -26.1)
+		add_child(_altar)
+		Interaction.register(_altar, "COLLECT_SHARD", _award, func() -> bool: return _stage() == 2, 2.75)
+	_refresh_goal()
+
+func _place_supplies(id: String, at: Vector3, artifact := "") -> void:
 	var chest := Chest.new()
-	chest.id = "settlement_%d" % chapter
-	chest.artifact = ["HEARTHSTONE", "ICE_CHARM", "IRON_TOKEN", ""][chapter - 1]
-	chest.position = [Vector3(10, 0, -9), Vector3(-13, 0, -21), Vector3(9, 0, -24), Vector3(-12, 0, 10)][chapter - 1]
+	chest.id = id
+	chest.artifact = artifact
+	chest.position = at
 	chest.player = player
 	chest.hud = hud
 	add_child(chest)
-	if chapter == 4:
-		var throne := Node3D.new()
-		throne.position = Vector3(0, 0.34, -30.45)
-		add_child(throne)
-		Interaction.register(throne, "CLAIM_THRONE", _claim_throne, func() -> bool: return _stage() == 3 and not Journey.progress.throne_claimed, 3.7)
-	_refresh_goal()
+
+func _place_lost_toy() -> void:
+	var toy := Node3D.new()
+	toy.name = "LostToy"
+	toy.position = Vector3(-5.7, 0.28, -8.9)
+	add_child(toy)
+	var timber := StandardMaterial3D.new()
+	timber.albedo_color = Color("#8c5143")
+	for piece in [Vector3.ZERO, Vector3(-0.13, 0.15, 0.17), Vector3(0.13, 0.15, 0.17)]:
+		var mesh := SphereMesh.new()
+		mesh.radial_segments = 8
+		mesh.rings = 5
+		var part := MeshInstance3D.new()
+		part.mesh = mesh
+		part.material_override = timber
+		part.position = piece
+		part.scale = Vector3(0.37, 0.35, 0.64) if piece == Vector3.ZERO else Vector3(0.13, 0.16, 0.09)
+		toy.add_child(part)
+	Interaction.register(toy, "LOST_TOY", func() -> void:
+		if Journey.progress.collect("lost_toy", "", 0):
+			toy.queue_free()
+			hud.show_power_notice("TOY_FOUND"), Callable(), 2.4)
+
+func _make_palace_gate(gate: Node3D) -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#633c36")
+	material.roughness = 0.81
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color("#bd9150")
+	for i in 16:
+		var panel := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(1.13, 4.8, 0.32)
+		panel.mesh = box
+		panel.material_override = material
+		panel.position.x = i * 1.14 - 8.55
+		gate.add_child(panel)
+	for y in [-1.35, 1.3]:
+		var brace := MeshInstance3D.new()
+		var bar := BoxMesh.new()
+		bar.size = Vector3(18, 0.20, 0.30)
+		brace.mesh = bar
+		brace.material_override = metal
+		brace.position = Vector3(0,y,0.12)
+		gate.add_child(brace)
 
 func _stage() -> int:
 	return Journey.progress.story[chapter]
 
 func _spawn_village() -> void:
-	leader = _resident(LEADER_NAMES[chapter], "Подойди, наследник.", "leader", Vector3(0.1,0.04,-7.2), Color("#a06c62"), 1.02)
+	var leader_at: Vector3 = [Vector3(0.8, 0.04, -10.3), Vector3(1.4, 0.04, -23.8), Vector3(2.25, 0.04, -21.6)][chapter - 1]
+	leader = _resident(LEADER_NAMES[chapter], "Подойди, наследник.", "leader", leader_at, Color("#a06c62"), 1.02)
+	leader.visible = _stage() >= 2
 	match chapter:
 		1:
 			_resident("Кузнец Гвоздь", "Сталь помнит сильную руку.", "forge", Vector3(-7.8,0.04,-4.1), Color("#8c5b45"), 1.00, Vector3(-0.6,0,1.1))
@@ -168,6 +238,10 @@ func _talk(unit: CharacterBody3D) -> void:
 	var text := PackedStringArray()
 	if stage == 3:
 		text.append("Союз заключён. Дорога к следующему поселению открыта.")
+	elif chapter == 1 and stage == 2:
+		text = PackedStringArray(["IRONWOOD_LEADER"])
+	elif chapter == 3 and stage == 2:
+		text = PackedStringArray(["FROSTWOOD_LEADER"])
 	elif chapter == 1 and stage == 0:
 		text = PackedStringArray(["Щелкунчик пришёл под видом союзника. Пока твой отец спасал обозы, деревянные солдаты заняли трон.", "Наш отряд пойдёт за тем, кто умеет держать удар. Выиграй поединок на площадке, и я отвечу за своих."])
 	elif chapter == 2 and stage == 0:
@@ -182,11 +256,7 @@ func _talk(unit: CharacterBody3D) -> void:
 		text = PackedStringArray(["Испытание окончено. Ты удержался на ногах и не отступил.", "Осколок твой. Наши бойцы присоединятся к тебе на дороге."])
 	overlay.open_dialogue(unit.display_name, text, func() -> void:
 		unit.set_talking(false)
-		if chapter == 3 and stage == 0 and Journey.progress.shards.size() == 2:
-			_award()
-		elif stage == 0 and chapter < 3:
-			_start_challenge()
-		elif stage == 2:
+		if stage == 2 and chapter in [1, 3]:
 			_award())
 
 func _start_challenge() -> void:
@@ -199,19 +269,32 @@ func _spawn_challenge() -> void:
 		return
 	for member in contestants:
 		member.hide()
-	var count := 3 if chapter == 2 else 4
-	for i in count:
+	var points: Array = GUARD_POSITIONS
+	match chapter:
+		1: points = [Vector3(-2.5,0.05,7), Vector3(3.2,0.05,2), Vector3(-4.1,0.05,-7), Vector3(4.4,0.05,-17)]
+		2: points = [Vector3(-1.6,0.05,6), Vector3(2.6,0.05,-7.0), Vector3(0,0.05,-22)]
+		3: points = [Vector3(-4.3,0.05,4), Vector3(5.0,0.05,-5), Vector3(-3.5,0.05,-14), Vector3(4.4,0.05,-22)]
+		4: points = [Vector3(-2.5,0.05,-6), Vector3(2.65,0.05,-10), Vector3(-2.8,0.05,-18), Vector3(2.60,0.05,-22)]
+	for i in points.size():
 		var opponent_id := "%d_try_%d" % [chapter, i]
 		if Journey.progress.defeated.has(opponent_id):
 			continue
 		var unit := Guard.instantiate() as CharacterBody3D
-		unit.position = GUARD_POSITIONS[i] + (Vector3(0,0,5.0) if chapter == 4 else Vector3.ZERO)
+		unit.position = points[i]
+		unit.spawn_anchor = Vector3(0,0,11)
 		unit.target = player
-		unit.ranged = chapter == 2
+		unit.ranged = chapter == 3 or (chapter == 4 and i % 2 == 1)
+		unit.heavy = chapter == 2
+		unit.detection_range = 10.5 if chapter != 1 else 9.4
+		unit.leash_range = 15.0 if chapter != 2 else 11.0
+		unit.warning_line = ["", "IRONWOOD_ALERT", "DEPTHS_ALERT", "FROSTWOOD_ALERT", "CROWNFALL_ALERT"][chapter]
 		if unit.ranged:
 			unit.get_node("Visual/Warrior").carries_sword = false
-		unit.opponent_name = "Маг" if chapter == 2 else ("Игрушечный солдат" if chapter == 4 else "Воин")
-		unit.get_node("Health").maximum = 66 if chapter == 2 else 72
+		unit.opponent_name = ["", "Воин", "DEPTHS_GUARD", "Маг", "Игрушечный солдат"][chapter]
+		unit.get_node("Health").maximum = (118 if i == 2 else 65) if chapter == 2 else (68 if chapter == 3 else 72)
+		if chapter == 2 and i == 2:
+			unit.opponent_name = "DEPTHS_KEEPER"
+			unit.get_node("Visual").scale = Vector3.ONE * 1.16
 		if chapter != 4:
 			unit.add_to_group("duelists")
 		else:
@@ -245,9 +328,26 @@ func _defeat(unit: CharacterBody3D, id: String) -> void:
 	_refresh_goal()
 
 func _finish_challenge() -> void:
+	if chapter == 1 and not Journey.progress.defeated.has("1_leader"):
+		Journey.progress.save()
+		var challenger := Guard.instantiate() as CharacterBody3D
+		challenger.position = Vector3(0.9, 0.07, -11.6)
+		challenger.spawn_anchor = Vector3(0, 0, 9)
+		challenger.target = player
+		challenger.opponent_name = LEADER_NAMES[chapter]
+		challenger.warning_line = "IRONWOOD_ALERT"
+		challenger.heavy = true
+		challenger.get_node("Health").maximum = 104
+		challenger.add_to_group("duelists")
+		challenger.defeated.connect(_defeat.bind(challenger, "1_leader"))
+		arena.add_child(challenger)
+		opponents.append(challenger)
+		return
 	Journey.progress.set_stage(chapter, 2)
 	for member in contestants:
 		member.show()
+	if is_instance_valid(leader):
+		leader.show()
 
 func _award() -> void:
 	if not Journey.progress.award(chapter):
@@ -262,12 +362,19 @@ func _award() -> void:
 	_refresh_goal()
 
 func _physics_process(_delta: float) -> void:
-	if chapter != 4 or dead:
+	if dead or player.cinematic:
 		return
-	if _stage() == 0 and player.global_position.z <= 1.5:
+	var z := player.global_position.z
+	if _stage() == 0 and z < (16.9 if chapter == 1 else (9.0 if chapter != 4 else 1.5)):
 		_start_challenge()
-	elif _stage() == 2 and _boss == null and player.global_position.z <= -18.1:
+	elif chapter == 4 and _stage() == 2 and not is_instance_valid(_boss) and not _boss_intro and z < Hall.THRESHOLD.z - 1.75:
 		_spawn_boss()
+	elif chapter == 2 and _stage() < 3:
+		_trap_time += _delta
+		if _trap_time > 1.35 and player.is_on_floor() and absf(player.position.z + 11.7) < 0.65 and absf(player.position.x) < 2.65:
+			_trap_time = 0.0
+			player.receive_hit(11, 0.35)
+			Effects.burst(self, player.global_position, 0.7, Effects.ICE)
 
 func _spawn_boss() -> void:
 	var boss_scene := load("res://scenes/characters/nutcracker.tscn") as PackedScene
@@ -275,56 +382,199 @@ func _spawn_boss() -> void:
 		return
 	_boss = boss_scene.instantiate() as CharacterBody3D
 	_boss.target = player
-	_boss.position = Vector3(0,0.07,-25.8)
+	_boss.position = Hall.BOSS_START
+	_boss.engaged = false
+	_boss_intro = true
 	_boss.boss_status.connect(overlay.show_boss)
 	_boss.defeated.connect(_victory)
 	arena.add_child(_boss)
-	checkpoint = Vector3(0,0.06,-17.1)
+	checkpoint = Hall.SAFE_SPAWN
 	for follower in allies:
 		follower.army_enabled = false
 	_refresh_goal()
+	overlay.open_dialogue("NUTCRACKER_TITLE", PackedStringArray(["NUTCRACKER_CHALLENGE"]), func() -> void:
+		_boss_intro = false
+		if is_instance_valid(_boss):
+			_hall.set_sealed(true)
+			_boss.begin_duel()
+			_refresh_goal())
 
 func _victory() -> void:
 	Journey.progress.set_stage(chapter, 3)
 	overlay.hide_boss()
+	_hall.set_sealed(false)
 	_refresh_goal()
 
 func _claim_throne() -> void:
-	if not Journey.progress.claim_throne():
+	if player.cinematic or _stage() != 3:
 		return
+	var first: bool = not Journey.progress.throne_claimed
+	player.cinematic = true
+	hud.hide()
+	player.set_controls_captured(false)
+	player.velocity = Vector3.ZERO
+	player.warrior.set_sword_visible(false)
+	if is_instance_valid(player.shield_visual):
+		player.shield_visual.hide()
+	var start: Vector3 = player.global_position
+	player._cancel_attack()
+	player.face(Hall.THRONE_STEP - start)
+	player.warrior.update_locomotion(0.5, 2.15, true, false)
+	var route := create_tween()
+	route.tween_method(_ceremony_step.bind(start, Hall.THRONE_STEP), 0.0, 1.0, 1.32)
+	await route.finished
+	var turn := create_tween().set_trans(Tween.TRANS_SINE)
+	turn.tween_property(player.visual, "rotation:y", player.visual.rotation.y + wrapf(PI - player.visual.rotation.y, -PI, PI), 0.47)
+	await turn.finished
+	_coronation_camera = Camera3D.new()
+	add_child(_coronation_camera)
+	_coronation_camera.global_transform = player.camera.global_transform
+	_coronation_camera.fov = 58
+	_coronation_camera.make_current()
+	var shot_pos := Vector3(3.15,3.55,-60.05)
+	var shot := Transform3D(Basis.looking_at(Vector3(0,2.7,-66.5) - shot_pos), shot_pos)
+	var reveal := create_tween().set_trans(Tween.TRANS_SINE)
+	reveal.tween_property(_coronation_camera, "global_transform", shot, 2.85)
+	if first:
+		_ceremonial_escort()
+	var duration: float = player.warrior.ceremony_clip(&"SitDown")
+	var seat_move := create_tween().set_trans(Tween.TRANS_SINE)
+	seat_move.tween_property(player, "global_position", Hall.THRONE_SEAT, maxf(0.45, duration * 0.83))
+	await get_tree().create_timer(maxf(1.1, duration)).timeout
+	player.warrior.ceremony_clip(&"SittingIdle")
+	_sitting = true
+	if not first:
+		_make_crown()
+		overlay.seat_prompt(_stand_up)
+		return
+	if not Journey.progress.claim_throne():
+		hud.show_power_notice("SAVE_ERROR")
+		overlay.seat_prompt(_stand_up)
+		return
+	Journey.progress.saved_position = Hall.THRONE_INTERACT + Vector3(0, 0, 1.3)
+	Journey.progress.save()
+	_seat_entry.prompt = "SIT_THRONE"
+	_make_crown()
+	Effects.burst(self, Hall.THRONE_SEAT + Vector3.UP * 1.2, 1.6, Effects.CROWN)
+	var halo := OmniLight3D.new()
+	halo.position = Vector3(0, 4.6, -65.2)
+	halo.light_color = Color("#ffd587")
+	halo.omni_range = 9
+	halo.light_energy = 2.8
+	add_child(halo)
+	overlay.show_crown_title()
 	_refresh_goal()
-	var coronation := Camera3D.new()
-	add_child(coronation)
-	coronation.global_position = Vector3(4.6, 3.1, -22.2)
-	coronation.look_at(Vector3(0, 1.22, -30.3))
-	coronation.fov = 54.0
-	coronation.make_current()
+	await get_tree().create_timer(2.7).timeout
+	halo.queue_free()
+	overlay.victory(_stand_up)
+
+func _ceremony_step(weight: float, start: Vector3, end: Vector3) -> void:
+	var point := start.lerp(end, weight)
+	var ground := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 3.0, point + Vector3.DOWN * 3.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ground)
+	if not hit.is_empty():
+		point.y = lerpf(player.global_position.y, hit.position.y + 0.028, 0.20)
+	player.global_position = point
+
+func _ceremonial_escort() -> void:
+	for i in allies.size():
+		var unit: CharacterBody3D = allies[i]
+		unit.ceremonial = true
+		unit._caption.hide()
+		var mark := Vector3((i - 1) * 2.05, 0.65, -62.2 - absf(i - 1) * 0.52)
+		var footing := PhysicsRayQueryParameters3D.create(mark + Vector3.UP * 2.0, mark + Vector3.DOWN * 2.0, 1)
+		var ground := get_world_3d().direct_space_state.intersect_ray(footing)
+		if not ground.is_empty():
+			mark.y = ground.position.y + 0.025
+		var turn := atan2(-(Hall.THRONE_SEAT.x - mark.x), -(Hall.THRONE_SEAT.z - mark.z))
+		var move := create_tween()
+		unit._pose.update_locomotion(0.4, 2.2, true, false)
+		move.tween_property(unit, "global_position", mark, 1.7 + i * 0.14)
+		move.parallel().tween_property(unit._pose, "rotation:y", turn, 0.6)
+		move.tween_callback(unit._pose.ceremony_clip.bind(&"Bow" if i == 1 else &"Kneel"))
+
+func _make_crown() -> void:
+	if is_instance_valid(_crown):
+		return
+	var mount: BoneAttachment3D = player.warrior._attachment("RoyalCrown", "Head")
+	_crown = Node3D.new()
+	mount.add_child(_crown)
+	_crown.position = Vector3(0, 0.20, 0.015)
+	_crown.rotation.x = -PI * 0.5
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#f5c361")
+	material.metallic = 0.70
+	material.roughness = 0.30
+	var ring := MeshInstance3D.new()
+	var shape := CylinderMesh.new()
+	shape.top_radius = 0.19
+	shape.bottom_radius = 0.17
+	shape.height = 0.083
+	shape.radial_segments = 12
+	ring.mesh = shape
+	ring.material_override = material
+	_crown.add_child(ring)
+	for i in 8:
+		var spike := MeshInstance3D.new()
+		var tip := CylinderMesh.new()
+		tip.top_radius = 0.007
+		tip.bottom_radius = 0.042
+		tip.height = 0.095 if i % 2 == 0 else 0.065
+		tip.radial_segments = 5
+		spike.mesh = tip
+		spike.material_override = material
+		spike.position = Vector3(cos(i * TAU / 8), 0.069, sin(i * TAU / 8)) * Vector3(0.16,1,0.16)
+		_crown.add_child(spike)
+
+func _stand_up() -> void:
+	if not _sitting:
+		return
+	_sitting = false
+	player.set_controls_captured(false)
+	var duration: float = player.warrior.ceremony_clip(&"StandUp")
+	var step := create_tween().set_trans(Tween.TRANS_SINE)
+	step.tween_property(player, "global_position", Hall.THRONE_STEP, maxf(0.62, duration * 0.9))
+	await get_tree().create_timer(maxf(0.75, duration)).timeout
 	player.warrior.reset_to_idle()
-	player.warrior.process_mode = Node.PROCESS_MODE_ALWAYS
-	var move_camera := coronation.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	move_camera.tween_property(coronation, "position", coronation.position + Vector3(-0.72, 0.32, -0.76), 2.4).set_trans(Tween.TRANS_SINE)
-	overlay.ending(func() -> void:
-		player.warrior.process_mode = Node.PROCESS_MODE_INHERIT
-		player.camera.make_current()
-		coronation.queue_free()
-		overlay.victory())
+	player.warrior.set_sword_visible(player.crown_rank > 0)
+	player.camera.make_current()
+	_coronation_camera.queue_free()
+	for unit in allies:
+		unit.ceremonial = false
+		unit._pose.reset_to_idle()
+	player.cinematic = false
+	hud.show()
+	player.set_controls_captured(true)
 
 func _refresh_goal() -> void:
 	var stage := _stage()
 	if chapter == 4:
+		if is_instance_valid(_palace_lock):
+			_palace_lock.set_deferred("disabled", stage >= 2)
+			_opening_door.visible = stage < 2
 		match stage:
 			0: _objective("Войди в захваченный город вместе с союзниками", Vector3(0,0,2))
 			1: _objective(tr("Разбей войско Щелкунчика · Осталось %d") % opponents.size(), Vector3(0,0,-15))
-			2: _objective("Брось вызов Щелкунчику у трона", Vector3(0,0,-26))
-			3: _objective("CAMPAIGN_COMPLETE" if Journey.progress.throne_claimed else "CLAIM_OBJECTIVE", Vector3(0, 0.34, -30.45), not Journey.progress.throne_claimed)
+			2:
+				var dueling: bool = is_instance_valid(_boss) and _boss.engaged
+				_objective("DEFEAT_NUTCRACKER" if dueling else "ENTER_THRONE_ROOM", Hall.BOSS_START, not dueling)
+			3: _objective("CAMPAIGN_COMPLETE" if Journey.progress.throne_claimed else "CLAIM_OBJECTIVE", Hall.THRONE_INTERACT, not Journey.progress.throne_claimed)
 		return
 	match stage:
-		0: _objective("Найди предводителя · E — разговор", leader.position)
-		1: _objective(tr("Пройди испытание · Осталось %d") % opponents.size(), Vector3(0,0,-19))
-		2: _objective("Вернись к предводителю · E", leader.position)
+		0: _objective(["", "IRONWOOD_GOAL", "DEPTHS_GOAL", "FROSTWOOD_GOAL"][chapter], Vector3(0,0,4))
+		1:
+			var next := Vector3(0,0,-19)
+			var distance := INF
+			for enemy in opponents:
+				var candidate := player.global_position.distance_squared_to(enemy.global_position)
+				if candidate < distance:
+					next = enemy.global_position
+					distance = candidate
+			_objective(tr("FIGHT_REMAINING") % opponents.size(), next)
+		2:
+			_objective("ALTAR_GOAL" if chapter == 2 else "Вернись к предводителю · E", _altar.position if chapter == 2 else leader.position)
 		3:
-			road.set_open()
-			_objective("Продолжай по северной дороге", road.position)
+			_objective("M · " + tr("WORLD_MAP"), Vector3.ZERO, false)
 
 func _objective(copy: String, point: Vector3, show_marker := true) -> void:
 	hud.set_objective(copy)
@@ -345,6 +595,8 @@ func _respawn() -> void:
 	if is_instance_valid(_boss) and _stage() != 3:
 		_boss.queue_free()
 		_boss = null
+		_boss_intro = false
+		_hall.set_sealed(false, true)
 		overlay.hide_boss()
 	dead = false
 	hud.hide_result()

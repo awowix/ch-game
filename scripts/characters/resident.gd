@@ -2,6 +2,8 @@ extends CharacterBody3D
 
 enum State { IDLE, WALK, WORK, TALK, COMBAT, FOLLOW }
 
+const Steering := preload("res://scripts/characters/ground_steering.gd")
+const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Model := preload("res://assets/models/snow_guard.glb")
 const Animator := preload("res://scripts/characters/warrior_animation.gd")
 const Bolt := preload("res://scenes/combat/frost_bolt.tscn")
@@ -18,6 +20,7 @@ var player: CharacterBody3D
 var formation := Vector3.ZERO
 var allied := false
 var army_enabled := false
+var ceremonial := false
 var _waypoint := 0
 var _wait := 0.9
 var _rng := RandomNumberGenerator.new()
@@ -26,7 +29,8 @@ var _weapon := false
 var _strike_wait := 0.0
 var _cooldown := 0.0
 var _cover_cooldown := 0.0
-var _path_refresh := 0.0
+var _steering := Steering.new()
+var _check_spawn := true
 var _target: Node3D
 var _agent: NavigationAgent3D
 var _pose: Node3D
@@ -48,6 +52,7 @@ func _ready() -> void:
 	_weapon = role in ["warrior", "watch", "leader"]
 	_pose = Animator.new()
 	_pose.carries_sword = _weapon
+	_pose.uses_ceremony = allied
 	var display := Model.instantiate() as Node3D
 	display.rotation.y = PI
 	display.scale = Vector3.ONE * stature
@@ -79,8 +84,13 @@ func set_talking(on: bool) -> void:
 		state = State.IDLE
 
 func _physics_process(delta: float) -> void:
-	if not visible or not is_instance_valid(player):
+	if ceremonial or not visible or not is_instance_valid(player):
 		return
+	if _check_spawn and NavigationServer3D.map_get_iteration_id(_agent.get_navigation_map()) > 0:
+		_check_spawn = false
+		var candidate := LevelNavigation.safe_point(self, global_position, 0.38, 1.62, 1, player.global_position)
+		if candidate.is_finite():
+			global_position = candidate
 	var near: bool = global_position.distance_to(player.global_position) <= 4.3
 	_caption.text = tr(display_name) + ("\n" + tr("THANKS_ALLY" if friendly else greeting) if near and not allied and state != State.TALK else "")
 	_caption.visible = near or allied or role == "leader"
@@ -98,7 +108,7 @@ func _physics_process(delta: float) -> void:
 			var separation := global_position - opponent.global_position
 			separation.y = 0.0
 			if separation.length_squared() > 0.03 and separation.length_squared() < 18.0:
-				desired = _walk_toward(global_position + separation.normalized() * 3.0, 2.4)
+				desired = _walk_toward(global_position + separation.normalized() * 3.0, 2.4, delta)
 				break
 	if face_at.length_squared() < 0.03:
 		face_at = desired
@@ -131,19 +141,12 @@ func _walk_route(delta: float) -> Vector3:
 		_wait = _rng.randf_range(1.4, 3.0)
 		return Vector3.ZERO
 	state = State.WALK
-	return _walk_toward(route[_waypoint], 1.22)
+	return _walk_toward(route[_waypoint], 1.22, delta)
 
-func _walk_toward(destination: Vector3, pace: float) -> Vector3:
-	var navigation_map := _agent.get_navigation_map()
-	if NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+func _walk_toward(destination: Vector3, pace: float, delta: float) -> Vector3:
+	var direction := _steering.direction(self, _agent, destination, delta)
+	if direction.is_zero_approx():
 		return Vector3.ZERO
-	if _agent.target_position.distance_squared_to(destination) > 0.65:
-		_agent.target_position = destination
-	var movement := _agent.get_next_path_position() - global_position
-	movement.y = 0
-	if movement.length_squared() < 0.015:
-		return Vector3.ZERO
-	var direction := movement.normalized()
 	for other: Node3D in get_tree().get_nodes_in_group("residents"):
 		if other == self or not other.visible:
 			continue
@@ -178,16 +181,9 @@ func _follow(delta: float) -> Vector3:
 				_cooldown = 1.22
 			return Vector3.ZERO
 		destination = _target.global_position
-	_path_refresh -= delta
-	if _path_refresh <= 0:
-		_path_refresh = 0.24
-		_agent.target_position = destination
 	if global_position.distance_to(destination) < 0.95:
 		return Vector3.ZERO
-	var waypoint := _agent.get_next_path_position()
-	var nav_offset := waypoint - global_position
-	nav_offset.y = 0
-	return nav_offset.normalized() * (7.4 if global_position.distance_to(player.global_position) > 6.8 else 3.0)
+	return _steering.direction(self, _agent, destination, delta) * (7.4 if global_position.distance_to(player.global_position) > 6.8 else 3.0)
 
 func _closest_enemy() -> Node3D:
 	var best: Node3D
@@ -230,7 +226,8 @@ func reset_formation(at: Vector3) -> void:
 	_strike_wait = 0.0
 	_cooldown = 0.0
 	_cover_cooldown = 0.0
-	_path_refresh = 0.0
+	_steering = Steering.new()
+	_check_spawn = true
 	_pose.reset_to_idle()
 
 func cover_damage(hero: CharacterBody3D, damage: int) -> int:

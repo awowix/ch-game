@@ -6,11 +6,14 @@ signal boss_status(title: String, current: int, maximum: int)
 enum State { APPROACH, WINDUP, RECOVER, TRANSFORM, DEAD }
 enum Strike { CUT, HEAVY, COMBO, BERSERK, SLAM }
 
+const Steering := preload("res://scripts/characters/ground_steering.gd")
+const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Sword := preload("res://assets/models/threshold_sword.glb")
 const Effects := preload("res://scripts/combat/frost_effects.gd")
 const Cracks := preload("res://scripts/combat/king_cracks.gdshader")
 const Shockwave := preload("res://scripts/combat/king_shockwave.gd")
 const Blade := preload("res://scripts/combat/blade_ribbon.gd")
+const HallGrowthPoint := Vector3(0, 0, -56)
 const PHASE_ONE := "Phase I · The False King"
 const PHASE_TWO := "Phase II · Broken King"
 const FIRST_PATTERN := [Strike.CUT, Strike.HEAVY, Strike.COMBO]
@@ -26,6 +29,7 @@ const SECOND_PATTERN := [Strike.BERSERK, Strike.SLAM, Strike.HEAVY, Strike.SLAM]
 @onready var skeleton: Skeleton3D = visual.find_child("Skeleton3D", true, false) as Skeleton3D
 
 var target: CharacterBody3D
+var engaged := true
 var state := State.APPROACH
 var phase := 1
 var transformations := 0
@@ -34,13 +38,17 @@ var _pattern_index := 0
 var _strike := Strike.CUT
 var _combo_left := 0
 var _frost_time := 0.0
-var _path_time := 0.0
+var _steering := Steering.new()
+var _growth_waiting := false
+var _growth_space := Vector3.INF
 var _growth := 1.0
 var _attack_range := 0.0
 var _blade: MeshInstance3D
 var _grip_mark: Marker3D
 var _tip_mark: Marker3D
 var _damage_meshes: Array[Node] = []
+var _crack_coat: ShaderMaterial
+var _hovered := false
 
 func _ready() -> void:
 	add_to_group("opponents")
@@ -53,10 +61,15 @@ func _ready() -> void:
 	_damage_meshes = visual.find_children("*", "MeshInstance3D", true, false)
 	_create_sword()
 	_play(&"CombatIdle")
+	if engaged:
+		_announce_hp(health.current, health.maximum)
+
+func begin_duel() -> void:
+	engaged = true
 	_announce_hp(health.current, health.maximum)
 
 func _physics_process(delta: float) -> void:
-	if state == State.DEAD or not is_instance_valid(target):
+	if not engaged or state == State.DEAD or not is_instance_valid(target):
 		return
 	_frost_time = maxf(0.0, _frost_time - delta)
 	var offset := target.global_position - global_position
@@ -68,13 +81,7 @@ func _physics_process(delta: float) -> void:
 			if target.active and distance <= (4.5 if phase == 2 else 2.58):
 				_start_attack()
 			elif target.active:
-				_path_time -= delta
-				if _path_time <= 0:
-					_path_time = 0.24
-					agent.target_position = target.global_position
-				var aim := agent.get_next_path_position() - global_position
-				aim.y = 0
-				travel = aim.normalized() * (2.55 if phase == 2 else 3.28) * (0.69 if _frost_time > 0 else 1.0)
+				travel = _steering.direction(self, agent, target.global_position, delta) * (2.55 if phase == 2 else 3.28) * (0.69 if _frost_time > 0 else 1.0)
 				_play(&"Walk" if phase == 2 or _frost_time > 0 else &"Run")
 		State.WINDUP:
 			var was := _timer
@@ -88,13 +95,28 @@ func _physics_process(delta: float) -> void:
 			if _timer <= 0:
 				state = State.APPROACH
 		State.TRANSFORM:
-			_timer -= delta
-			if _timer <= 0:
-				state = State.RECOVER
-				phase = 2
-				_timer = 0.64
-				telegraph.hide()
-				_announce_hp(health.current, health.maximum)
+			if _growth_waiting:
+				if LevelNavigation.clear_capsule(self, global_position, 1.38, 4.60):
+					_growth_waiting = false
+					_animate_growth()
+				else:
+					if not _growth_space.is_finite() or Vector2(_growth_space.x - global_position.x, _growth_space.z - global_position.z).length() < 0.055:
+						_growth_space = LevelNavigation.safe_point(self, HallGrowthPoint, 1.43, 4.68, 2, HallGrowthPoint)
+					if _growth_space.is_finite():
+						var step := _growth_space - global_position
+						step.y = 0.0
+						if step.length() < 1.10 and not test_move(global_transform, step):
+							travel = step.normalized() * minf(3.05, step.length() / delta)
+						else:
+							travel = _steering.direction(self, agent, _growth_space, delta) * 3.05
+			else:
+				_timer -= delta
+				if _timer <= 0:
+					state = State.RECOVER
+					phase = 2
+					_timer = 0.64
+					telegraph.hide()
+					_announce_hp(health.current, health.maximum)
 	if state in [State.APPROACH, State.RECOVER] and flat.length_squared() > 0.01:
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-flat.x, -flat.z), minf(delta * 7.0, 1.0))
 	velocity.x = travel.x
@@ -104,7 +126,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func receive_hit(amount: int, slow: float, _kind: StringName = &"") -> bool:
-	if state in [State.DEAD, State.TRANSFORM] or amount <= 0:
+	if not engaged or state in [State.DEAD, State.TRANSFORM] or amount <= 0:
 		return false
 	_frost_time = maxf(_frost_time, slow)
 	var threshold := ceili(health.maximum * 0.30)
@@ -181,6 +203,18 @@ func _impact(distance: float, flat: Vector3, height: float) -> void:
 func _transform() -> void:
 	state = State.TRANSFORM
 	transformations += 1
+	if not LevelNavigation.clear_capsule(self, global_position, 1.38, 4.60):
+		_growth_waiting = true
+		agent.path_desired_distance = 0.16
+		agent.target_desired_distance = 0.12
+		_growth_space = LevelNavigation.safe_point(self, global_position, 1.43, 4.68, 2, HallGrowthPoint)
+		telegraph.text = "Корона трескается…"
+		telegraph.show()
+		_play(&"Walk")
+		return
+	_animate_growth()
+
+func _animate_growth() -> void:
 	_timer = 1.64
 	warning.hide()
 	_blade.clear()
@@ -188,10 +222,10 @@ func _transform() -> void:
 	telegraph.show()
 	_play(&"BerserkTransformation", true)
 	_announce_hp(health.current, health.maximum)
-	var coating := ShaderMaterial.new()
-	coating.shader = Cracks
+	_crack_coat = ShaderMaterial.new()
+	_crack_coat.shader = Cracks
+	set_hovered(_hovered)
 	for piece: MeshInstance3D in _damage_meshes:
-		piece.material_overlay = coating
 		for surface in piece.mesh.get_surface_count():
 			var original := piece.mesh.surface_get_material(surface) as StandardMaterial3D
 			if original != null and ("eye" in original.resource_name.to_lower() or "pupil" in original.resource_name.to_lower()):
@@ -210,6 +244,12 @@ func _transform() -> void:
 	_shake(1.29, 0.065)
 	_transformation_sound()
 
+func set_hovered(hovered: bool) -> void:
+	_hovered = hovered
+	var coating: Material = Effects.hover_coat(_crack_coat) if hovered else _crack_coat
+	for piece: MeshInstance3D in _damage_meshes:
+		piece.material_overlay = coating
+
 func _set_growth(value: float) -> void:
 	_growth = value
 	visual.scale = Vector3.ONE * value
@@ -218,6 +258,9 @@ func _set_growth(value: float) -> void:
 	capsule.radius = 0.53 * value
 	body.position.y = 0.92 * value
 	agent.radius = 0.57 * value
+	if value >= 2.45 and agent.navigation_layers != LevelNavigation.BERSERK_LAYER:
+		agent.navigation_layers = LevelNavigation.BERSERK_LAYER
+		_steering = Steering.new()
 	agent.path_desired_distance = 0.55 * value
 	agent.target_desired_distance = 0.62 * value
 	telegraph.position.y = 2.28 * value
@@ -234,6 +277,7 @@ func _announce_hp(current: int, maximum: int) -> void:
 func _die() -> void:
 	state = State.DEAD
 	remove_from_group("opponents")
+	set_hovered(false)
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)
 	velocity = Vector3.ZERO

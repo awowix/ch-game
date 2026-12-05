@@ -4,12 +4,21 @@ enum State { IDLE, CHASE, WINDUP, RECOVER, RETURN, DEAD }
 
 signal defeated
 
+const Steering := preload("res://scripts/characters/ground_steering.gd")
+const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Effects := preload("res://scripts/combat/frost_effects.gd")
 const WINDUP_DURATION := 0.58
 const Bolt := preload("res://scenes/combat/frost_bolt.tscn")
 
 @export var training_target := false
 @export var ranged := false
+@export var heavy := false
+var warning_line := ""
+var _warning_time := 0.0
+var _nav: NavigationAgent3D
+var _steering := Steering.new()
+var spawn_anchor := Vector3.INF
+var _place_on_navigation := true
 @export var opponent_name := "Страж"
 @export var detection_range := 10.0
 @export var leash_range := 16.0
@@ -29,12 +38,18 @@ var timer := 0.0
 var frost_time := 0.0
 var hit_flash := 0.0
 var _coated := false
+var _hovered := false
 
 func _ready() -> void:
 	add_to_group("opponents")
 	health.changed.connect(_show_health)
 	health.depleted.connect(_die)
 	_show_health(health.current, health.maximum)
+	if not training_target:
+		_nav = NavigationAgent3D.new()
+		_nav.path_desired_distance = 0.48
+		_nav.target_desired_distance = 0.43
+		add_child(_nav)
 
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
@@ -42,8 +57,21 @@ func _physics_process(delta: float) -> void:
 	frost_time = maxf(frost_time - delta, 0.0)
 	_update_status_color(delta)
 	_refresh_frost_effect()
+	if _warning_time > 0.0:
+		_warning_time -= delta
+		if _warning_time <= 0.0:
+			_show_health(health.current, health.maximum)
 	if training_target:
 		return
+	if _place_on_navigation and NavigationServer3D.map_get_iteration_id(_nav.get_navigation_map()) > 0:
+		_place_on_navigation = false
+		if spawn_anchor.is_finite():
+			var candidate := LevelNavigation.safe_point(self, global_position, 0.46, 1.78, 1, spawn_anchor, true)
+			if not candidate.is_finite():
+				candidate = LevelNavigation.safe_point(self, spawn_anchor, 0.46, 1.78, 1, spawn_anchor, true)
+			if candidate.is_finite():
+				global_position = candidate
+				home = candidate
 	var to_target := Vector3.ZERO
 	if is_instance_valid(target):
 		to_target = target.global_position - global_position
@@ -55,19 +83,22 @@ func _physics_process(delta: float) -> void:
 		State.IDLE:
 			if can_see and distance < detection_range:
 				state = State.CHASE
+				if not warning_line.is_empty():
+					status.text = tr(warning_line)
+					_warning_time = 1.65
 		State.CHASE:
 			if not is_instance_valid(target) or not target.active or home.distance_to(global_position) > leash_range or distance > leash_range:
 				state = State.RETURN
 			elif can_see and distance < (7.3 if ranged else 1.65) and absf(to_target.y) < 1.15:
 				state = State.WINDUP
-				timer = WINDUP_DURATION
+				timer = 0.91 if heavy else WINDUP_DURATION
 				var strike := &"FrostCast" if ranged else &"GuardStrike"
-				warrior.play_action(strike, warrior.contact_time(strike) / WINDUP_DURATION if not ranged else 1.0)
+				warrior.play_action(strike, warrior.contact_time(strike) / timer if not ranged else 1.0)
 				if ranged:
 					timer = warrior.contact_time(strike)
 					warrior.begin_charge(false)
 			else:
-				desired = flat.normalized() * (1.25 if frost_time > 0.0 else 3.25)
+				desired = _steering.direction(self, _nav, target.global_position, delta) * (1.25 if frost_time > 0.0 else (2.45 if heavy else 3.25))
 		State.WINDUP:
 			var previous := timer
 			timer -= delta
@@ -81,9 +112,9 @@ func _physics_process(delta: float) -> void:
 					if can_see and distance < 9.0:
 						_throw_frost()
 				elif can_see and distance < 1.9 and absf(to_target.y) < 1.15:
-					target.receive_hit(18, 0.0, &"melee", self)
+					target.receive_hit(27 if heavy else 18, 0.0, &"melee", self)
 				state = State.RECOVER
-				timer = 0.75
+				timer = 1.05 if heavy else 0.75
 		State.RECOVER:
 			timer -= delta
 			if timer <= 0.0:
@@ -94,7 +125,7 @@ func _physics_process(delta: float) -> void:
 			if to_home.length() < 0.35:
 				state = State.IDLE
 			else:
-				desired = to_home.normalized() * 2.85
+				desired = _steering.direction(self, _nav, home, delta) * 2.85
 
 	var look_direction := desired if state == State.RETURN else flat
 	if state != State.IDLE and not look_direction.is_zero_approx():
@@ -156,8 +187,18 @@ func _refresh_frost_effect() -> void:
 	if frozen == _coated:
 		return
 	_coated = frozen
+	_refresh_coating()
+
+func set_hovered(hovered: bool) -> void:
+	_hovered = hovered
+	_refresh_coating()
+
+func _refresh_coating() -> void:
+	var coating: Material = Effects.coat() if _coated else null
+	if _hovered and state != State.DEAD:
+		coating = Effects.hover_coat(coating)
 	for faded_mesh: MeshInstance3D in frost_meshes:
-		faded_mesh.material_overlay = Effects.coat() if frozen else null
+		faded_mesh.material_overlay = coating
 
 func _die() -> void:
 	state = State.DEAD
@@ -168,6 +209,8 @@ func _die() -> void:
 	strike_warning.hide()
 	defeated.emit()
 	_refresh_frost_effect()
+	if _hovered:
+		set_hovered(false)
 	if warrior != null:
 		warrior.cancel_effects()
 		warrior.play_action(&"Death")

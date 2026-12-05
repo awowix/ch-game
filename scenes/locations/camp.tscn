@@ -3,11 +3,12 @@
 [ext_resource type="Script" uid="uid://ctnq5t7cye6gy" path="res://scripts/locations/camp.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://bnfb6456aqdij" path="res://scenes/characters/player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/camp_hud.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/locations/cottage.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/locations/medieval_house_ochre.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/locations/fir.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/locations/lantern.tscn" id="6"]
 
 [ext_resource type="Script" path="res://scripts/locations/snow_terrain.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/locations/medieval_house_slate.tscn" id="8"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_top_color = Color(0.25, 0.39, 0.6, 1)
@@ -475,7 +476,7 @@ mesh = SubResource("Mesh13")
 [node name="WestCottage0" parent="Village" unique_id=1875116074 instance=ExtResource("4")]
 transform = Transform3D(0.48887214, 0, 0.87235546, 0, 1, 0, -0.87235546, 0, 0.48887214, -7.2, 0, 12)
 
-[node name="WestCottage1" parent="Village" unique_id=794544339 instance=ExtResource("4")]
+[node name="WestCottage1" parent="Village" unique_id=794544339 instance=ExtResource("8")]
 transform = Transform3D(0.35301936, 0, 0.935616, 0, 1, 0, -0.935616, 0, 0.35301936, -9.4, 0, 4.9)
 
 [node name="WestCottage2" parent="Village" unique_id=1201818870 instance=ExtResource("4")]
@@ -516,13 +517,13 @@ shape = SubResource("Collider18")
 [node name="Mesh" type="MeshInstance3D" parent="Village/EastGatePost" unique_id=1691005277]
 mesh = SubResource("Mesh18")
 
-[node name="EastCottage0" parent="Village" unique_id=239122343 instance=ExtResource("4")]
+[node name="EastCottage0" parent="Village" unique_id=239122343 instance=ExtResource("8")]
 transform = Transform3D(0.48887214, 0, -0.87235546, 0, 1, 0, 0.87235546, 0, 0.48887214, 7.2, 0, 12)
 
 [node name="EastCottage1" parent="Village" unique_id=657868431 instance=ExtResource("4")]
 transform = Transform3D(0.35301936, 0, -0.935616, 0, 1, 0, 0.935616, 0, 0.35301936, 9.4, 0, 4.9)
 
-[node name="EastCottage2" parent="Village" unique_id=1700015967 instance=ExtResource("4")]
+[node name="EastCottage2" parent="Village" unique_id=1700015967 instance=ExtResource("8")]
 transform = Transform3D(0.20923865, 0, -0.9778646, 0, 1, 0, 0.9778646, 0, 0.20923865, 7.2, 0, -2.2)
 
 [node name="GateBeam" type="StaticBody3D" parent="Village" unique_id=975040505]

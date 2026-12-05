@@ -237,7 +237,7 @@ theme_override_constants/v_separation = 7
 [node name="Key0" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "WASD · Мышь"
+text = "MOVE_LOOK_KEYS"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
 theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
@@ -245,7 +245,7 @@ theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)
 [node name="Description0" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Передвижение и обзор от третьего лица"
+text = "MOVE_LOOK_GUIDE"
 mouse_filter = 2
 
 [node name="Key1" type="Label" parent="Screen/Guide/Card/Content/Controls"]
@@ -335,7 +335,7 @@ mouse_filter = 2
 [node name="Key7" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Esc · F1 · M · I · E · 1"
+text = "Esc · F1 · M · I · E · R"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
 theme_override_colors/font_color = Color(0.39, 0.18, 0.16, 1)

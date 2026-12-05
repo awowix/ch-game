@@ -1,5 +1,9 @@
 extends Control
 
+signal destination_selected(chapter: int)
+
+const POINTS := [Vector2(0.12,0.73),Vector2(0.31,0.48),Vector2(0.50,0.69),Vector2(0.70,0.42),Vector2(0.88,0.21)]
+
 var player: CharacterBody3D
 var destination := Vector3.ZERO
 var has_destination := false
@@ -49,13 +53,12 @@ func _area_point(point: Vector3) -> Vector2:
 	return Vector2(clampf(point.x / 40.0 + 0.5, 0.06, 0.94), clampf((point.z + 34.0) / 55.0, 0.06, 0.94)) * size
 
 func _draw_world() -> void:
-	var points := [Vector2(0.12,0.73),Vector2(0.31,0.48),Vector2(0.50,0.69),Vector2(0.70,0.42),Vector2(0.88,0.21)]
 	var font := ThemeDB.fallback_font
 	var ink := Color("#9d755c")
 	draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color("#b08a67"), false, 1)
-	for i in points.size() - 1:
-		var a: Vector2 = points[i] * size
-		var b: Vector2 = points[i + 1] * size
+	for i in POINTS.size() - 1:
+		var a: Vector2 = POINTS[i] * size
+		var b: Vector2 = POINTS[i + 1] * size
 		var bend := (a + b) * 0.5 + Vector2(3, 18 if i % 2 == 0 else -18)
 		draw_dashed_line(a, bend, ink, 2, 7)
 		draw_dashed_line(bend, b, ink, 2, 7)
@@ -65,15 +68,36 @@ func _draw_world() -> void:
 	for i in 7:
 		var foot := Vector2(size.x * (0.31 + i * 0.059), size.y * (0.26 + cos(i * 1.2) * 0.065))
 		draw_polyline(PackedVector2Array([foot + Vector2(-14, 6), foot + Vector2(0, -12), foot + Vector2(15, 6)]), ink, 1.2, true)
-	for i in points.size():
-		var point: Vector2 = points[i] * size
+	for i in POINTS.size():
+		var point: Vector2 = POINTS[i] * size
 		var complete: bool = Journey.progress.story[i] == 3
-		var tone := Color("#385747") if complete else (Color("#772b39") if i == chapter else Color("#6c605c"))
+		var unlocked: bool = Journey.is_unlocked(i)
+		var tone := Color("#93601f") if i == chapter else (Color("#385747") if complete else Color("#6c605c"))
 		draw_circle(point, 11, tone)
-		draw_circle(point, 6, Color("#e8d5a9"))
+		draw_circle(point, 7, Color("#e8d5a9"))
+		if complete:
+			draw_polyline(PackedVector2Array([point+Vector2(-4,0),point+Vector2(-1,3),point+Vector2(5,-4)]), tone, 2.2, true)
+		elif not unlocked:
+			draw_arc(point+Vector2(0,-1), 3.6, PI, TAU, 12, tone, 1.2, true)
+			draw_rect(Rect2(point+Vector2(-4,-1),Vector2(8,6)), tone)
+		elif i == chapter:
+			draw_circle(point, 5, Color("#d59f44"))
 		var label := tr(Journey.NAMES[i])
 		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		draw_string(font, Vector2(clampf(point.x - width * 0.5, 0.0, maxf(0.0, size.x - width)), point.y + 33), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, tone)
-		var status := tr("CURRENT" if i == chapter else ("COMPLETED" if complete else ("OPEN" if i <= Journey.progress.furthest else "LOCKED")))
+		var status := tr("CURRENT" if i == chapter else ("COMPLETED" if complete else ("OPEN" if unlocked else "LOCKED")))
 		width = font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		draw_string(font, Vector2(clampf(point.x - width * 0.5, 0.0, maxf(0.0, size.x - width)), point.y + 55), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tone)
+
+func _gui_input(event: InputEvent) -> void:
+	if not world_map or not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	for index in POINTS.size():
+		var point: Vector2 = POINTS[index] * size
+		var label_length := ThemeDB.fallback_font.get_string_size(tr(Journey.NAMES[index]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var hit_area := Rect2(point - Vector2(maxf(24.0, label_length * 0.5), 20.0), Vector2(maxf(48.0, label_length), 78.0))
+		if hit_area.has_point(event.position):
+			accept_event()
+			if index != chapter and Journey.is_unlocked(index):
+				destination_selected.emit(index)
+			return

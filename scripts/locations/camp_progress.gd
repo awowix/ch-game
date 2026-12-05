@@ -5,6 +5,7 @@ enum Step { WALK, SPRINT, JUMP, DODGE, MELEE, SNOW, COMPLETE }
 const SAVE_PATH := "user://camp_progress.cfg"
 const SECTION := "snow_threshold"
 const SHARDS := ["warrior_village", "mage_village", "watch_village"]
+const WORLD_LAYOUT_VERSION := 1
 
 var valid := false
 var shield := false
@@ -58,10 +59,11 @@ func load_progress() -> void:
 	if saved_chapter is int:
 		chapter = clampi(saved_chapter, 0, 4)
 	var path: Variant = config.get_value("journey", "route", -1)
-	route = clampi(path, -1, 3) if path is int else -1
-	arrival_from_north = config.get_value("journey", "arrival_from_north", false) == true
 	var point: Variant = config.get_value("journey", "position", Vector3.INF)
-	saved_position = point if point is Vector3 and point.is_finite() and point.length() < 1000 else Vector3.INF
+	var same_layout: bool = config.get_value("journey", "world_layout", 0) == WORLD_LAYOUT_VERSION
+	var was_on_road: bool = path is int and path >= 0
+	if same_layout and not was_on_road and point is Vector3 and point.is_finite() and point.length() < 1000:
+		saved_position = point
 	var hp: Variant = config.get_value("journey", "hp", 0)
 	saved_hp = maxi(0, hp) if hp is int else 0
 	var far: Variant = config.get_value("journey", "furthest", chapter)
@@ -89,23 +91,17 @@ func advance() -> void:
 		step = (step + 1) as Step
 		_save()
 
-func enter_chapter(next: int, next_route := -1, north := false) -> bool:
+func enter_chapter(next: int, hp: int) -> bool:
 	var previous := chapter
 	var last_furthest := furthest
-	var old_route := route
-	var old_arrival := arrival_from_north
 	var old_position := saved_position
 	var old_hp := saved_hp
-	route = next_route
-	arrival_from_north = north
 	saved_position = Vector3.INF
-	saved_hp = 0
+	saved_hp = hp
 	chapter = next
 	furthest = maxi(furthest, chapter)
 	if _save():
 		return true
-	route = old_route
-	arrival_from_north = old_arrival
 	saved_position = old_position
 	saved_hp = old_hp
 	chapter = previous
@@ -174,8 +170,7 @@ func _save() -> bool:
 	config.set_value("crown", "shards", shards)
 	config.set_value("journey", "chapter", chapter)
 	config.set_value("journey", "furthest", furthest)
-	config.set_value("journey", "route", route)
-	config.set_value("journey", "arrival_from_north", arrival_from_north)
+	config.set_value("journey", "world_layout", WORLD_LAYOUT_VERSION)
 	if saved_position.is_finite():
 		config.set_value("journey", "position", saved_position)
 	config.set_value("journey", "hp", saved_hp)

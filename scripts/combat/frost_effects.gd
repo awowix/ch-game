@@ -8,12 +8,22 @@ const CROWN := Color("#ffd084")
 static var _shard: ArrayMesh
 static var _ring: TorusMesh
 static var _coat: ShaderMaterial
+static var _hover_coat: StandardMaterial3D
 
 static func coat() -> ShaderMaterial:
 	if _coat == null:
 		_coat = ShaderMaterial.new()
 		_coat.shader = FROST_COAT_SHADER
 	return _coat
+
+static func hover_coat(base: Material = null) -> Material:
+	if _hover_coat == null:
+		_hover_coat = _glow_material(Color(1.0, 0.77, 0.44, 0.13))
+	if base == null:
+		return _hover_coat
+	var combined := base.duplicate() as Material
+	combined.next_pass = _hover_coat
+	return combined
 
 static func crystal(color: Color, charge: float) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()

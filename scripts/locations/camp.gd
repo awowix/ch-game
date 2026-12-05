@@ -2,9 +2,9 @@ extends Node3D
 
 enum Goal { TUTORIAL, GUARDS, COMPLETE }
 
+const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const Progress := preload("res://scripts/locations/camp_progress.gd")
 const Overlay := preload("res://scripts/ui/journey_overlay.gd")
-const Road := preload("res://scripts/locations/road_exit.gd")
 const Guard := preload("res://scenes/characters/guard.tscn")
 const Dummy := preload("res://scenes/characters/training_dummy.tscn")
 const MOVE_ACTIONS := [&"walk", &"sprint", &"jump", &"dodge"]
@@ -30,7 +30,6 @@ const MOVE_PROMPTS := [
 var village_spawn: Vector3
 
 var progress := Journey.progress
-var road: Node3D
 var overlay: CanvasLayer
 var goal := Goal.TUTORIAL
 var distance_in_lesson := 0.0
@@ -46,7 +45,7 @@ func _ready() -> void:
 	checkpoint.global_position = ground.surface_point(checkpoint.global_position, 0.06)
 	relic.get_node("Shard").hide()
 	relic.get_node("AltarGlow").hide()
-	_make_exit()
+	LevelNavigation.build(self, "camp", AABB(Vector3(-44,-4,-48), Vector3(88,14,86)))
 	overlay = Overlay.new()
 	overlay.player = player
 	add_child(overlay)
@@ -67,47 +66,16 @@ func _ready() -> void:
 			_open_gate()
 	else:
 		_show_lesson()
-	if progress.arrival_from_north and progress.story[0] >= 3:
-		player.global_position = ground.surface_point(road.global_position + Vector3(0, 0, 2.4), 0.06)
 	Journey.restore_player(player)
 	if not progress.guide_seen:
 		hud.open_guide(true)
 
-func _make_exit() -> void:
-	var old_wall: StaticBody3D = $Village/NorthWall
-	var cap: MeshInstance3D = $Village/NorthWallSnow
-	# Keep the existing materials and divide the perimeter wall around the road.
-	for side in [-1.0, 1.0]:
-		var half := old_wall.duplicate() as StaticBody3D
-		half.position.x = side * 8.35
-		var shape := half.get_node("Shape") as CollisionShape3D
-		var bounds := shape.shape.duplicate() as BoxShape3D
-		bounds.size.x = 11.35
-		shape.shape = bounds
-		var display := half.get_node("Mesh") as MeshInstance3D
-		var mesh := display.mesh.duplicate() as BoxMesh
-		mesh.size.x = 11.35
-		display.mesh = mesh
-		$Village.add_child(half)
-		var snow_cap := cap.duplicate() as MeshInstance3D
-		var snow_mesh := snow_cap.mesh.duplicate() as BoxMesh
-		snow_mesh.size.x = 11.45
-		snow_cap.mesh = snow_mesh
-		snow_cap.position.x = side * 8.35
-		$Village.add_child(snow_cap)
-	old_wall.queue_free()
-	cap.queue_free()
-	road = Road.new()
-	road.position = Vector3(0, 0, -27)
-	road.next_chapter = 1
-	road.player = player
-	add_child(road)
-
 func _finish_training() -> void:
 	goal = Goal.COMPLETE
 	progress.set_stage(0, 3)
-	road.set_open()
-	_set_objective("Иди через северные ворота в поселение воинов", road.position)
+	hud.set_objective("M · " + tr("WORLD_MAP"))
+	marker.hide()
+	overlay.set_destination(Vector3.ZERO, false)
 
 func _on_performed(action: StringName) -> void:
 	if goal != Goal.TUTORIAL or progress.step >= MOVE_ACTIONS.size() or MOVE_ACTIONS[progress.step] != action:
