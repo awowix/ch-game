@@ -6,8 +6,11 @@ signal defeated
 
 const Effects := preload("res://scripts/combat/frost_effects.gd")
 const WINDUP_DURATION := 0.58
+const Bolt := preload("res://scenes/combat/frost_bolt.tscn")
 
 @export var training_target := false
+@export var ranged := false
+@export var opponent_name := "Страж"
 @export var detection_range := 10.0
 @export var leash_range := 16.0
 
@@ -55,19 +58,29 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			if not is_instance_valid(target) or not target.active or home.distance_to(global_position) > leash_range or distance > leash_range:
 				state = State.RETURN
-			elif can_see and distance < 1.65 and absf(to_target.y) < 1.15:
+			elif can_see and distance < (7.3 if ranged else 1.65) and absf(to_target.y) < 1.15:
 				state = State.WINDUP
 				timer = WINDUP_DURATION
-				warrior.play_action(&"GuardStrike", warrior.contact_time(&"GuardStrike") / WINDUP_DURATION)
+				var strike := &"FrostCast" if ranged else &"GuardStrike"
+				warrior.play_action(strike, warrior.contact_time(strike) / WINDUP_DURATION if not ranged else 1.0)
+				if ranged:
+					timer = warrior.contact_time(strike)
+					warrior.begin_charge(false)
 			else:
 				desired = flat.normalized() * (1.25 if frost_time > 0.0 else 3.25)
 		State.WINDUP:
 			var previous := timer
 			timer -= delta
-			if previous > 0.12 and timer <= 0.12:
+			if ranged:
+				warrior.update_charge(clampf(1.0 - timer / 0.34, 0.0, 1.0), false)
+			elif previous > 0.12 and timer <= 0.12:
 				warrior.start_blade_trail()
 			if timer <= 0.0:
-				if can_see and distance < 1.9 and absf(to_target.y) < 1.15:
+				if ranged:
+					warrior.end_charge()
+					if can_see and distance < 9.0:
+						_throw_frost()
+				elif can_see and distance < 1.9 and absf(to_target.y) < 1.15:
 					target.receive_hit(18)
 				state = State.RECOVER
 				timer = 0.75
@@ -110,13 +123,24 @@ func receive_hit(amount: int, slow: float, kind: StringName = &"") -> bool:
 	_refresh_frost_effect()
 	return applied
 
+func _throw_frost() -> void:
+	var bolt := Bolt.instantiate()
+	var palm: Vector3 = warrior.palm.global_position
+	bolt.position = get_parent().to_local(palm)
+	bolt.direction = (target.global_position + Vector3.UP * 0.9 - palm).normalized()
+	bolt.source = self
+	bolt.damage = 14
+	bolt.slow_duration = 1.25
+	bolt.collision_layers = 3
+	get_parent().add_child(bolt)
+
 func _clear_path(offset: Vector3) -> bool:
 	var eye := global_position + Vector3.UP * 0.8
 	var query := PhysicsRayQueryParameters3D.create(eye, eye + offset, 1)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func _show_health(current: int, maximum: int) -> void:
-	status.text = "%s   %d / %d" % ["Манекен" if training_target else "Страж", current, maximum]
+	status.text = "%s   %d / %d" % ["Манекен" if training_target else opponent_name, current, maximum]
 
 func _update_status_color(delta: float) -> void:
 	hit_flash = maxf(hit_flash - delta, 0.0)

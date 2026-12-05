@@ -307,7 +307,7 @@ mouse_filter = 2
 [node name="Key5" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "ПКМ"
+text = "ПКМ · Q"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
 theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
@@ -315,7 +315,7 @@ theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
 [node name="Description5" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Снежный заряд наносит урон и замедляет цель"
+text = "Снежный заряд · Frost Wave после второго осколка"
 mouse_filter = 2
 
 [node name="Key6" type="Label" parent="Screen/Guide/Card/Content/Controls"]
@@ -335,7 +335,7 @@ mouse_filter = 2
 [node name="Key7" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Esc · F1"
+text = "Esc · F1 · M"
 mouse_filter = 2
 custom_minimum_size = Vector2(132, 0)
 theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
@@ -343,7 +343,7 @@ theme_override_colors/font_color = Color(0.93, 0.78, 0.53, 1)
 [node name="Description7" type="Label" parent="Screen/Guide/Card/Content/Controls"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Освободить курсор · открыть или закрыть справочник"
+text = "Курсор · справочник · карта мира"
 mouse_filter = 2
 
 [node name="CloseGuide" type="Button" parent="Screen/Guide/Card/Content"]

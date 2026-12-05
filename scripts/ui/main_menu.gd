@@ -1,6 +1,5 @@
 extends Control
 
-const CAMP_PATH := "res://scenes/locations/camp.tscn"
 const UI_TICK_RATE := 22050
 
 @onready var home: VBoxContainer = %Home
@@ -57,7 +56,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _start() -> void:
 	GameSettings.flush()
-	var result := get_tree().change_scene_to_file(CAMP_PATH)
+	var result := Journey.continue_game()
 	if result != OK:
 		status.text = "Не удалось открыть Снежный Порог."
 		push_error("Unable to open RAT KING starting scene: %s" % error_string(result))

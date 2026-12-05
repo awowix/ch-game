@@ -6,6 +6,7 @@ signal landed_hit(kind: StringName, target: Node3D)
 enum Attack { NONE, SWORD, FROST }
 
 const Effects := preload("res://scripts/combat/frost_effects.gd")
+const FrostWave := preload("res://scripts/combat/frost_wave.gd")
 const FrostBolt := preload("res://scenes/combat/frost_bolt.tscn")
 const WALK_SPEED := 4.0
 const RUN_SPEED := 7.0
@@ -36,12 +37,15 @@ var controls_captured := false
 var dodge_time := 0.0
 var dodge_cooldown := 0.0
 var attack_cooldown := 0.0
+var wave_cooldown := 0.0
+var movement_slow := 0.0
 var dodge_direction := Vector3.ZERO
 var sprint_yaw := 0.0
 var was_sprinting := false
 var capture_click_consumed := false
 
 func _ready() -> void:
+	add_to_group("hero")
 	spring_arm.add_excluded_object(get_rid())
 	# The first-visit guide can pause before the spring arm has its first physics update.
 	camera.position.z = spring_arm.spring_length
@@ -79,6 +83,8 @@ func _physics_process(delta: float) -> void:
 	dodge_time = maxf(dodge_time - delta, 0.0)
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	attack_cooldown = maxf(attack_cooldown - delta, 0.0)
+	wave_cooldown = maxf(wave_cooldown - delta, 0.0)
+	movement_slow = maxf(movement_slow - delta, 0.0)
 	var captured := controls_captured
 	var axes := Input.get_vector("walk_left", "walk_right", "walk_forward", "walk_back") if captured else Vector2.ZERO
 	var direction := orbit.transform.basis * Vector3(axes.x, 0, axes.y)
@@ -108,7 +114,7 @@ func _physics_process(delta: float) -> void:
 			warrior.play_action(&"Jump")
 		performed.emit(&"jump")
 
-	var desired := direction * (RUN_SPEED if sprinting else WALK_SPEED)
+	var desired := direction * (RUN_SPEED if sprinting else WALK_SPEED) * (0.72 if movement_slow > 0.0 else 1.0)
 	if dodge_time > 0.0:
 		desired = dodge_direction * 11.0
 	elif _pending_attack == Attack.NONE and not direction.is_zero_approx():
@@ -125,6 +131,8 @@ func _physics_process(delta: float) -> void:
 			if direction.is_zero_approx():
 				face(-orbit.transform.basis.z)
 			_melee()
+		elif crown_rank >= 2 and wave_cooldown == 0 and Input.is_action_just_pressed(&"frost_wave"):
+			_cast_wave()
 		elif Input.is_action_just_pressed("snow"):
 			face(-orbit.transform.basis.z)
 			_cast_snow()
@@ -139,10 +147,17 @@ func set_crown_rank(rank: int) -> void:
 func face(direction: Vector3) -> void:
 	visual.rotation.y = atan2(-direction.x, -direction.z)
 
-func receive_hit(amount: int, _slow: float = 0.0) -> bool:
+func receive_hit(amount: int, slow: float = 0.0, _kind: StringName = &"") -> bool:
 	if not active or dodge_time > 0.0:
 		return false
-	var applied: bool = health.damage(amount)
+	movement_slow = maxf(movement_slow, slow)
+	var guarded := amount
+	for escort in get_tree().get_nodes_in_group("allies"):
+		var reduced: int = escort.cover_damage(self, guarded)
+		if reduced < guarded:
+			guarded = reduced
+			break
+	var applied: bool = health.damage(guarded)
 	if applied and active and _pending_attack == Attack.NONE:
 		warrior.play_action(&"Hit")
 	return applied
@@ -167,6 +182,8 @@ func respawn_at(point: Vector3) -> void:
 	dodge_time = 0.0
 	dodge_cooldown = 0.0
 	attack_cooldown = 0.0
+	wave_cooldown = 0.0
+	movement_slow = 0.0
 	_cancel_attack()
 	velocity = Vector3.ZERO
 	health.restore()
@@ -253,6 +270,16 @@ func _release_snow() -> void:
 	bolt.strength = strength
 	get_parent().add_child(bolt)
 	Effects.burst(get_parent(), hand, 0.65 * strength, Effects.ICE, forward)
+
+func _cast_wave() -> void:
+	wave_cooldown = 4.1
+	attack_cooldown = 0.55
+	warrior.play_action(&"FrostCast")
+	var wave := FrostWave.new()
+	wave.source = self
+	wave.damage = 24 + 7 * crown_rank
+	wave.position = get_parent().to_local(global_position + Vector3.UP * 0.15)
+	get_parent().add_child(wave)
 
 func celebrate_crown() -> void:
 	Effects.burst(get_parent(), global_position + Vector3.UP * 0.27, 1.7, Effects.CROWN)

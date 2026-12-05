@@ -5,6 +5,7 @@ const SPEED := 18.0
 
 var direction := Vector3.FORWARD
 var source: CharacterBody3D
+var collision_layers := 5
 var lifetime := 1.35
 var damage := 22
 var slow_duration := 2.0
@@ -22,17 +23,18 @@ func _ready() -> void:
 	trail.emitting = true
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(source) or not source.active:
+	if not is_instance_valid(source) or (source.is_in_group("hero") and not source.active):
 		queue_free()
 		return
 	var destination := global_position + direction * SPEED * minf(strength, 1.25) * delta
-	var query := PhysicsRayQueryParameters3D.create(global_position, destination, 5)
+	var query := PhysicsRayQueryParameters3D.create(global_position, destination, collision_layers)
 	query.hit_from_inside = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		var target := hit.collider as Node3D
 		if target != null and target.has_method("receive_hit") and target.receive_hit(damage, slow_duration, &"snow"):
-			source.landed_hit.emit(&"snow", target)
+			if source.has_signal(&"landed_hit"):
+				source.landed_hit.emit(&"snow", target)
 		Effects.burst(get_parent(), hit.position, strength, Effects.ICE, hit.normal)
 		queue_free()
 		return

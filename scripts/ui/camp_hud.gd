@@ -56,7 +56,7 @@ func is_guide_open() -> bool:
 	return guide.visible
 
 func open_guide(first_visit := false) -> void:
-	if guide.visible or result.visible:
+	if guide.visible or result.visible or get_tree().paused:
 		return
 	close_guide_button.text = "Начать обучение" if first_visit else "Вернуться в игру"
 	guide.show()

@@ -17,6 +17,8 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+Journey="*res://scripts/locations/journey.gd"
+
 GameSettings="*res://scripts/settings/game_settings.gd"
 GodotMCPLocalRuntime="*res://addons/godot_mcp_local/runtime/runtime_bridge.gd"
 
@@ -89,6 +91,19 @@ restart={
 show_guide={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194332)]
+}
+
+interact={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":69)]
+}
+world_map={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":77)]
+}
+frost_wave={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":81)]
 }
 
 [layer_names]
