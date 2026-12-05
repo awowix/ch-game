@@ -27,7 +27,7 @@ func _physics_process(delta: float) -> void:
 		_hit[id] = true
 		var height := Vector3.UP * 0.82
 		var ray := PhysicsRayQueryParameters3D.create(global_position + height, target.global_position + height, 1)
-		if get_world_3d().direct_space_state.intersect_ray(ray).is_empty() and target.receive_hit(damage, 2.3, &"wave"):
-			Effects.burst(get_parent(), target.global_position + height, 0.55)
+		if get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			target.receive_hit(damage, 2.3, &"wave", source)
 	if _radius >= MAX_RADIUS:
 		queue_free()

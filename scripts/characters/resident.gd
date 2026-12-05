@@ -305,7 +305,7 @@ func _strike(enemy: Node3D) -> void:
 		get_parent().add_child(bolt)
 	elif global_position.distance_to(enemy.global_position) <= 2.35:
 		_pose.start_blade_trail()
-		enemy.receive_hit(16 if role == "watch" else 19, 0.0, &"ally")
+		enemy.receive_hit(16 if role == "watch" else 19, 0.0, &"ally", self)
 
 func reset_formation(at: Vector3) -> void:
 	global_position = at

@@ -242,6 +242,8 @@ func box(at: Vector3, size: Vector3, material: String, solid := false) -> Node3D
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(view)
 	if solid:
+		if material == "stone":
+			root.add_to_group(&"stone_steps")
 		var collider := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
 		shape.size = size

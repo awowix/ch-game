@@ -43,11 +43,12 @@ func _physics_process(delta: float) -> void:
 		var target := hit.collider as Node3D
 		var applied := false
 		if target != null and target.has_method("receive_hit"):
-			applied = target.receive_hit(damage, slow_duration, &"snow", source) if target.is_in_group("hero") else target.receive_hit(damage, slow_duration, &"snow")
+			applied = target.receive_hit(damage, slow_duration, &"snow", source, hit.position)
 		if applied:
 			if source.has_signal(&"landed_hit"):
 				source.landed_hit.emit(&"snow", target)
-		Effects.burst(get_parent(), hit.position, strength, Effects.ICE, hit.normal)
+		elif target == null or not target.has_method("receive_hit"):
+			Effects.burst(get_parent(), hit.position, strength, Effects.ICE, hit.normal)
 		queue_free()
 		return
 	global_position = destination

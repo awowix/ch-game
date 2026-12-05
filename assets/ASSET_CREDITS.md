@@ -57,3 +57,38 @@
 
 
 [Посох из ясеня](models/frostwood_staff.glb) и [иконка](ui/storybook/frostwood_staff.svg) — оригинальные ресурсы RAT KING. Геометрия и материалы посоха созданы в Blender. Обновлённые позы используют существующий скелет и исходные клипы героя.
+
+## Музыка и звуковые эффекты
+
+Музыка и эффекты предоставлены командой проекта из локальной папки `muz and sounds`. Идентификаторы источников восстановлены по метаданным загрузки Windows. Карточки Pixabay указывают [Pixabay Content License](https://pixabay.com/service/license-summary/). Лицензия разрешает использовать и адаптировать контент в составе произведения и ограничивает самостоятельное распространение исходных записей. [Полные условия](https://pixabay.com/service/terms/).
+
+| Файл | Источник и автор | Длительность оригинала |
+|---|---|---:|
+| `menu.mp3` | [Stealing Christmas](https://pixabay.com/music/christmas-stealing-christmas-272443/) — ROVADOR. Content ID. | 1:00,7 |
+| `tutorial.mp3` | [Winterhold Frost & Hearth](https://cdn.pixabay.com/download/audio/2026/08/04/audio_6dd221a3d4.mp3?filename=turning_pages-winterhold-frost-amp-hearth-579668.mp3) — Turning_Pages, по метаданным загрузки. | 1:48,5 |
+| `village.mp3` | [Medieval Music](https://cdn.pixabay.com/download/audio/2026/08/28/audio_4a22a818ba.mp3?filename=kiravale-medieval-music-593694.mp3) — KiraVale, по метаданным загрузки. | 3:03,6 |
+| `dungeon.mp3` | [Crawling Danger](https://pixabay.com/music/ambient-crawling-danger-303228/) — SamuelFJohanns. | 2:40,4 |
+| `forest.mp3` | [Snowy Spell — Fairy Tale Loop No. 2](https://cdn.pixabay.com/download/audio/2026/11/19/audio_52ec06fb15.mp3?filename=sonican-snowy-spell-fairy-tale-loop-no2-639133.mp3) — sonican, по метаданным загрузки. | 1:02,3 |
+| `castle.mp3` | [Heroes Rise When Empires Fall](https://pixabay.com/music/epic-classical-heroes-rise-when-empires-fall-493952/) — Psychronic. Карточка помечает композицию как созданную с помощью ИИ. | 1:53,4 |
+| `boss_phase2.mp3` | [Battle Music](https://pixabay.com/music/main-title-battle-music-179502/) — The_Mountain. Content ID. | 2:22,6 |
+| `walk_snow.mp3` | [Footsteps in Snow](https://pixabay.com/sound-effects/nature-footsteps-in-snow-335510/) — DRAGON-STUDIO. | 8,10 с |
+| `walk_stone.mp3` | [Concrete Footsteps](https://pixabay.com/sound-effects/film-special-effects-concrete-footsteps-6752/) — freesound_community. | 59,95 с |
+| `jump.mp3`, `land.mp3` | [Character Fall Impact](https://pixabay.com/sound-effects/film-special-effects-character-fall-impact-352287/) — Universfield. Одна запись для двух событий. | 1,85 с |
+| `dodge.mp3` | [Simple Whoosh](https://pixabay.com/sound-effects/film-special-effects-simple-whoosh-382724/) — DRAGON-STUDIO. | 0,57 с |
+| `punch.mp3` | [Punch 1](https://pixabay.com/sound-effects/film-special-effects-punch-1-166694/) — floraphonic. | 0,46 с |
+| `punch_hit.mp3` | [Punch 04](https://pixabay.com/sound-effects/film-special-effects-punch-04-383965/) — Universfield. | 1,06 с |
+| `sword_swing.mp3` | [Sword Slice](https://pixabay.com/sound-effects/film-special-effects-sword-slice-393847/) — DRAGON-STUDIO. | 2,19 с |
+| `sword_hit.mp3` | [Violent Sword Slice](https://pixabay.com/sound-effects/film-special-effects-violent-sword-slice-393848/) — DRAGON-STUDIO. | 2,19 с |
+| `weapon_switch.mp3` | [Item Equip](https://pixabay.com/sound-effects/film-special-effects-item-equip-6904/) — freesound_community. | 0,82 с |
+| `player_hurt.mp3` | [Grunt 1](https://pixabay.com/sound-effects/people-grunt-1-85280/) — freesound_community. | 1,44 с |
+
+Музыка и короткие эффекты сохранены в исходном MP3. Из записей `walk_snow.mp3` и `walk_stone.mp3` выделено по три одиночных шага. Короткие фрагменты сохранены в WAV с выровненными пиками и плавными краями.
+
+### Боевые дополнения
+
+| Файл из загрузок | Источник и использование |
+|---|---|
+| `magic_cast1.mp3` | [Magical Spell Cast](https://pixabay.com/sound-effects/film-special-effects-magical-spell-cast-190272/) — DavidDumaisAudio. Выпуск снаряда из посоха. |
+| `magic_cast2.mp3`, `magic_hit.mp3` | [Epic Spell Impact](https://pixabay.com/sound-effects/film-special-effects-epic-spell-impact-478364/) — DRAGON-STUDIO. Записи побайтно совпадают. Используется один файл для попадания и для более низкого звука Frost Wave. |
+| `enemy_hurt.mp3` | [Voice_Male_Grunt](https://pixabay.com/sound-effects/people-voice-male-grunt-98362/) — freesound_community. Из записи длиной 9,36 с выделены три отдельных фрагмента. |
+| `enemy_die1.mp3` | [Male Death Sound](https://cdn.pixabay.com/download/audio/2022/12/06/audio_37e5d9dde2.mp3?filename=vinodadora-male-death-sound-128357.mp3) — vinodadora, по метаданным исходной загрузки. |

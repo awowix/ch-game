@@ -134,16 +134,21 @@ func _physics_process(delta: float) -> void:
 	if _ground_recovery.update(self, delta, capsule.radius, capsule.height, agent.navigation_layers):
 		_steering = Steering.new()
 
-func receive_hit(amount: int, slow: float, _kind: StringName = &"") -> bool:
+func receive_hit(amount: int, slow: float, kind: StringName = &"", attacker: Node3D = null, impact := Vector3.INF) -> bool:
 	if not engaged or state in [State.DEAD, State.TRANSFORM] or amount <= 0:
 		return false
 	_frost_time = maxf(_frost_time, slow)
+	var point := impact if impact.is_finite() else CombatFeedback.contact(self, attacker, 0.92 * _growth, 0.39 * _growth)
 	var threshold := ceili(health.maximum * 0.30)
 	if phase == 1 and health.current - amount <= threshold:
 		var applied: bool = health.damage(health.current - threshold)
 		_transform()
+		if applied:
+			CombatFeedback.hit(self, _damage_meshes, kind, point)
 		return applied
 	var was_hit: bool = health.damage(amount)
+	if was_hit:
+		CombatFeedback.hit(self, _damage_meshes, kind, point, state == State.DEAD)
 	if was_hit and state == State.RECOVER:
 		_play(&"Hit", true)
 	return was_hit
@@ -224,6 +229,7 @@ func _transform() -> void:
 	_animate_growth()
 
 func _animate_growth() -> void:
+	Soundtrack.set_berserk(true)
 	_timer = 1.64
 	warning.hide()
 	_blade.clear()
@@ -252,7 +258,6 @@ func _animate_growth() -> void:
 		burst.tween_interval(delay)
 		burst.tween_callback(func() -> void: Effects.burst(get_parent(), global_position + Vector3.UP * _growth * 0.62, 1.35, Color("#ff694c")))
 	_shake(1.29, 0.065)
-	_transformation_sound()
 
 func set_hovered(hovered: bool) -> void:
 	_hovered = hovered
@@ -347,27 +352,6 @@ func _shake(duration: float, strength: float) -> void:
 		camera.h_offset = cos(t * 75.0) * fade
 		camera.v_offset = sin(t * 102.0) * fade,
 		0.0, 1.0, duration)
-
-func _transformation_sound() -> void:
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = 16000
-	var data := PackedByteArray()
-	data.resize(20000)
-	for i in 10000:
-		var t := float(i) / 16000.0
-		var tremor := sin(TAU * (52.0 * t + 19.0 * t * t))
-		var wood := sin(TAU * 151.0 * t) * sin(TAU * 43.0 * t)
-		var envelope := minf(t * 25.0, 1.0) * exp(-t * 4.9)
-		data.encode_s16(i * 2,int((tremor * 0.77 + wood * 0.23)*envelope*9300))
-	stream.data = data
-	var voice := AudioStreamPlayer3D.new()
-	voice.stream = stream
-	voice.position.y = 1.5
-	voice.max_distance = 19
-	add_child(voice)
-	voice.finished.connect(voice.queue_free)
-	voice.play()
 
 func _exit_tree() -> void:
 	if is_instance_valid(target) and is_instance_valid(target.camera):
