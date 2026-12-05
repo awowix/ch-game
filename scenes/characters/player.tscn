@@ -31,6 +31,7 @@ shape = SubResource("Body")
 [node name="Warrior" type="Node3D" parent="Visual"]
 script = ExtResource("4")
 uses_ceremony = true
+uses_staff = true
 
 [node name="Model" parent="Visual/Warrior" instance=ExtResource("3")]
 scale = Vector3(0.87, 0.87, 0.87)
@@ -53,4 +54,3 @@ margin = 0.13
 current = true
 fov = 66.0
 near = 0.1
-

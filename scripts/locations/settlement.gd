@@ -210,14 +210,14 @@ func _spawn_followers() -> void:
 	while allies.size() < Journey.progress.shards.size():
 		var i := allies.size()
 		var follower := Resident.new()
-		follower.position = player.position + Vector3(float(i - 1) * 1.75, 0.01, 2.2)
+		follower.formation = [Vector3(-2.15, 0, 1.55), Vector3(0, 0, 3.35), Vector3(2.15, 0, 1.55)][i]
+		follower.position = player.position + follower.formation + Vector3.UP * 0.05
 		follower.display_name = names[i]
 		follower.role = duties[i]
 		follower.allied = true
 		follower.army_enabled = chapter == 4
 		follower.stature = 0.94
 		follower.uniform = [Color("#9fa76c"),Color("#769ddf"),Color("#a1adbe")][i]
-		follower.formation = Vector3(float(i - 1) * 1.8,0,2.5)
 		follower.player = player
 		add_child(follower)
 		allies.append(follower)
@@ -400,6 +400,7 @@ func _spawn_boss() -> void:
 			_refresh_goal())
 
 func _victory() -> void:
+	Soundtrack.set_berserk(false)
 	if Journey.progress.set_stage(chapter, 3, player.health.maximum):
 		player.health.restore()
 	overlay.hide_boss()
@@ -414,7 +415,7 @@ func _claim_throne() -> void:
 	hud.hide()
 	player.set_controls_captured(false)
 	player.velocity = Vector3.ZERO
-	player.warrior.set_sword_visible(false)
+	player.warrior.set_equipment(false, false)
 	var start: Vector3 = player.global_position
 	player._cancel_attack()
 	player.face(Hall.THRONE_STEP - start)
@@ -535,13 +536,13 @@ func _stand_up() -> void:
 	step.tween_property(player, "global_position", Hall.THRONE_STEP, maxf(0.62, duration * 0.9))
 	await get_tree().create_timer(maxf(0.75, duration)).timeout
 	player.warrior.reset_to_idle()
-	player.warrior.set_sword_visible(player.crown_rank > 0)
 	player.camera.make_current()
 	_coronation_camera.queue_free()
 	for unit in allies:
 		unit.ceremonial = false
 		unit._pose.reset_to_idle()
 	player.cinematic = false
+	player._sync_equipment()
 	hud.show()
 	player.set_controls_captured(true)
 
@@ -592,6 +593,7 @@ func _respawn() -> void:
 		if is_instance_valid(enemy):
 			enemy.reset_to_home()
 	if is_instance_valid(_boss) and _stage() != 3:
+		Soundtrack.set_berserk(false)
 		_boss.queue_free()
 		_boss = null
 		_boss_intro = false
@@ -601,7 +603,7 @@ func _respawn() -> void:
 	hud.hide_result()
 	player.respawn_at(checkpoint)
 	for i in allies.size():
-		allies[i].reset_formation(checkpoint + Vector3(float(i - 1) * 1.8, 0.01, 2.4))
+		allies[i].reset_formation(checkpoint + allies[i].formation + Vector3.UP * 0.05)
 	_refresh_goal()
 
 func _guide_toggled(open: bool) -> void:

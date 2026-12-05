@@ -186,7 +186,7 @@ func _make_book() -> void:
 	_guide_row(movement, "E", "BOOK_INTERACT", Storybook.move(5))
 	var combat := _page(pages, "BOOK_COMBAT")
 	_guide_row(combat, "WheelUp", "BOOK_MELEE", Storybook.icon(Storybook.Icon.FIST))
-	_guide_row(combat, "WheelDown", "BOOK_MAGIC", Storybook.icon(Storybook.Icon.ICE))
+	_guide_row(combat, "WheelDown", "BOOK_MAGIC", Storybook.icon(Storybook.Icon.STAFF))
 	_guide_row(combat, "LMB", "ATTACK_GUIDE", Storybook.icon(Storybook.Icon.SWORD))
 	_guide_row(combat, "Q", "BOOK_WAVE", Storybook.icon(Storybook.Icon.WAVE))
 	_guide_row(combat, "M / I / Esc", "BOOK_WINDOWS")

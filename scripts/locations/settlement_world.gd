@@ -2,6 +2,7 @@ extends Node3D
 
 const LevelNavigation := preload("res://scripts/locations/level_navigation.gd")
 const SNOW_SHADER := preload("res://assets/materials/storybook_snow.gdshader")
+const TIMBER_SHADER := preload("res://assets/materials/storybook_timber.gdshader")
 const CrownfallHall := preload("res://scripts/locations/crownfall_hall.gd")
 const TIMBER_HOUSE := preload("res://scenes/locations/medieval_house_ochre.tscn")
 const SLATE_HOUSE := preload("res://scenes/locations/medieval_house_slate.tscn")
@@ -15,6 +16,8 @@ var chapter := 1
 var hall: Node3D
 var ruin_meshes: Dictionary[String, Mesh] = {}
 var materials: Dictionary[String, StandardMaterial3D] = {}
+var timber_upright: ShaderMaterial
+var timber_crossbeam: ShaderMaterial
 
 func build(map_index: int) -> void:
 	chapter = map_index
@@ -24,6 +27,11 @@ func build(map_index: int) -> void:
 	materials["path"] = _material("#8fa9bb")
 	materials["stone"] = _material(["#576572", "#516585", "#465460", "#454c61"][chapter - 1])
 	materials["wood"] = _material("#574136")
+	timber_upright = ShaderMaterial.new()
+	timber_upright.shader = TIMBER_SHADER
+	timber_upright.set_shader_parameter("wood_tone", materials["wood"].albedo_color)
+	timber_crossbeam = timber_upright.duplicate() as ShaderMaterial
+	timber_crossbeam.set_shader_parameter("grain_direction", Vector3.RIGHT)
 	materials["trim"] = _material("#c3a16a")
 	materials["accent"] = _material(accent)
 	materials["pine"] = _material("#36534a")
@@ -83,7 +91,9 @@ func _terrain_height(x: float, z: float) -> float:
 		return 0.0
 	var bank := smoothstep(5.6, 17.0, absf(x))
 	var corners := smoothstep(15.0, 26.0, absf(x))
-	return (sin(x * 0.53 + z * 0.24) * 0.25 + sin(z * 0.46 - x * 0.19) * 0.20) * bank + corners * (0.65 + sin(z * 0.29) * 0.36)
+	var wind := sin(z * 0.37 + x * 0.54) * 0.22 + sin(z * 0.82 - x * 0.57) * 0.10
+	var snowbank := pow(0.5 + 0.5 * sin(z * 0.32 + absf(x) * 0.20), 2.0) * 0.37
+	return (wind + snowbank) * bank + corners * (0.65 + sin(z * 0.29) * 0.36)
 
 func _terrain() -> void:
 	var tool := SurfaceTool.new()
@@ -196,10 +206,14 @@ func box(at: Vector3, size: Vector3, material: String, solid := false) -> Node3D
 	var view := MeshInstance3D.new()
 	view.mesh = mesh
 	view.material_override = materials[material]
+	if material == "wood":
+		view.material_override = timber_upright if size.y > size.x else timber_crossbeam
 	if not solid:
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(view)
 	if solid:
+		if material == "stone":
+			root.add_to_group(&"stone_steps")
 		var collider := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
 		shape.size = size

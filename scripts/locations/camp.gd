@@ -45,6 +45,7 @@ var dead := false
 func _ready() -> void:
 	village_spawn = ground.surface_point(player.global_position, 0.06)
 	player.global_position = village_spawn
+	player._ground_recovery.fallback = village_spawn
 	checkpoint.global_position = ground.surface_point(checkpoint.global_position, 0.06)
 	relic.get_node("Shard").hide()
 	relic.get_node("AltarGlow").hide()

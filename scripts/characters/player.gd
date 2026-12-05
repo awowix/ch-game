@@ -3,8 +3,10 @@ extends CharacterBody3D
 signal performed(action: StringName)
 signal landed_hit(kind: StringName, target: Node3D)
 
-enum Attack { NONE, SWORD, FROST }
+enum Attack { NONE, SWORD, FROST, WAVE }
 
+const GroundRecovery := preload("res://scripts/characters/ground_recovery.gd")
+const PlayerAudio := preload("res://scripts/audio/player_audio.gd")
 const Interaction := preload("res://scripts/locations/interaction.gd")
 const Effects := preload("res://scripts/combat/frost_effects.gd")
 const FrostWave := preload("res://scripts/combat/frost_wave.gd")
@@ -36,6 +38,10 @@ const MAGIC_COOLDOWN := 0.72
 @onready var warrior := $Visual/Warrior
 
 var active := true
+var squad_heading := Vector3.FORWARD
+var _ground_recovery := GroundRecovery.new()
+var _audio := PlayerAudio.new()
+var _hit_meshes: Array[Node] = []
 var magic_selected := false
 var hovered_enemy: Node3D
 var _attack_requested := false
@@ -66,6 +72,12 @@ var dodge_direction := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("hero")
+	_audio.name = "PlayerAudio"
+	add_child(_audio)
+	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin != null:
+			_hit_meshes.append(mesh)
+	_ground_recovery.fallback = global_position
 	spring_arm.add_excluded_object(get_rid())
 	# The first-visit guide can pause before the spring arm has its first physics update.
 	camera.position.z = spring_arm.spring_length
@@ -83,6 +95,8 @@ func set_controls_captured(captured: bool) -> void:
 	_update_mouse_mode()
 
 func _clear_control_requests() -> void:
+	_audio.stop_steps()
+	was_sprinting = false
 	_interact_requested = false
 	_attack_requested = false
 	_wave_buffer = 0.0
@@ -155,6 +169,7 @@ func select_weapon(select_magic: bool) -> void:
 	if magic_selected == select_magic:
 		return
 	magic_selected = select_magic
+	_audio.play_effect(&"weapon_switch")
 	performed.emit(&"select_magic" if magic_selected else &"select_melee")
 
 func request_frost_wave() -> void:
@@ -183,11 +198,13 @@ func _physics_process(delta: float) -> void:
 		dodge_cooldown = 0.72
 		_cancel_attack()
 		warrior.play_action(&"Dodge")
+		_audio.play_effect(&"dodge")
 		performed.emit(&"dodge")
 	elif captured and grounded and Input.is_action_just_pressed("jump") and dodge_time == 0.0:
 		velocity.y = 6.4
 		if _pending_attack == Attack.NONE:
 			warrior.play_action(&"Jump")
+		_audio.play_effect(&"jump")
 		performed.emit(&"jump")
 
 	var desired := direction * (RUN_SPEED if sprinting else WALK_SPEED) * (0.72 if movement_slow > 0.0 else 1.0)
@@ -197,8 +214,21 @@ func _physics_process(delta: float) -> void:
 		_steer_toward(direction, delta, sprinting)
 	velocity.x = desired.x
 	velocity.z = desired.z
+	var impact_speed := -velocity.y
 	move_and_slide()
-	var speed := Vector2(get_real_velocity().x, get_real_velocity().z).length()
+	if _ground_recovery.update(self, delta, 0.42, 1.66):
+		_cancel_attack()
+		_audio.stop_steps()
+		dodge_time = 0.0
+		return
+	if not grounded and is_on_floor() and impact_speed >= 3.6:
+		_audio.play_effect(&"land")
+	var stride := get_real_velocity() * Vector3(1, 0, 1)
+	var speed := stride.length()
+	if is_on_floor() and dodge_time <= 0.0 and speed > 1.0:
+		squad_heading = squad_heading.lerp(stride / speed, minf(1.0, delta * 3.3)).normalized()
+		if squad_heading.is_zero_approx():
+			squad_heading = stride / speed
 	if grounded and speed > 0.8 and dodge_time == 0.0:
 		performed.emit(&"sprint" if sprinting else &"walk")
 	_advance_attack(delta)
@@ -221,12 +251,19 @@ func _physics_process(delta: float) -> void:
 		_interact_requested = false
 		if is_instance_valid(nearby_interaction):
 			nearby_interaction.action.call()
+	_sync_equipment()
 	warrior.update_locomotion(delta, speed, is_on_floor(), sprinting)
+	var step_speed := speed if captured and is_on_floor() and dodge_time == 0.0 and not direction.is_zero_approx() else 0.0
+	_audio.update_steps(self, warrior.playback, step_speed, delta)
 
 func set_crown_rank(rank: int) -> void:
 	crown_rank = maxi(0, rank)
 	health.set_maximum(base_hp + HP_PER_SHARD * crown_rank + (12 if Journey.progress.artifacts.has("HEARTHSTONE") else 0))
-	warrior.set_sword_visible(crown_rank > 0)
+	_sync_equipment()
+
+func _sync_equipment() -> void:
+	var casting: bool = active and not cinematic and (_pending_attack in [Attack.FROST, Attack.WAVE] or warrior.staff_action_active() or (magic_selected and _pending_attack == Attack.NONE))
+	warrior.set_equipment(active and not cinematic and crown_rank > 0, casting)
 
 func melee_power() -> int:
 	return MELEE_BASE + MELEE_PER_SHARD * crown_rank
@@ -236,7 +273,6 @@ func magic_power() -> int:
 
 func face(direction: Vector3) -> void:
 	visual.rotation.y = atan2(-direction.x, -direction.z)
-
 
 func _movement_direction(axes: Vector2, sprinting: bool) -> Vector3:
 	if axes.is_zero_approx():
@@ -253,7 +289,7 @@ func _steer_toward(direction: Vector3, delta: float, sprinting: bool) -> void:
 	var turn_speed := RUN_TURN_SPEED if sprinting else WALK_TURN_SPEED
 	visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
 
-func receive_hit(amount: int, slow: float = 0.0, _kind: StringName = &"", _attacker: Node3D = null) -> bool:
+func receive_hit(amount: int, slow: float = 0.0, kind: StringName = &"", attacker: Node3D = null, impact: Vector3 = Vector3.INF) -> bool:
 	if not active or dodge_time > 0.0:
 		return false
 	movement_slow = maxf(movement_slow, slow)
@@ -266,12 +302,18 @@ func receive_hit(amount: int, slow: float = 0.0, _kind: StringName = &"", _attac
 			guarded = reduced
 			break
 	var applied: bool = health.damage(guarded)
+	if applied:
+		_audio.play_effect(&"player_hurt", not active)
+		var point := impact if impact.is_finite() else CombatFeedback.contact(self, attacker)
+		CombatFeedback.hit(self, _hit_meshes, kind, point)
 	if applied and active and _pending_attack == Attack.NONE:
 		warrior.play_action(&"Hit")
 	return applied
 
 func set_finished() -> void:
 	active = false
+	_audio.stop_all()
+	_sync_equipment()
 	velocity = Vector3.ZERO
 	set_controls_captured(false)
 	_cancel_attack()
@@ -282,6 +324,10 @@ func _on_depleted() -> void:
 	warrior.play_action(&"Death")
 
 func respawn_at(point: Vector3) -> void:
+	_audio.stop_all()
+	_ground_recovery.last_floor = Vector3.INF
+	_ground_recovery.fallback = point
+	squad_heading = Vector3.FORWARD
 	global_position = point
 	reset_physics_interpolation()
 	visual.rotation = Vector3.ZERO
@@ -310,6 +356,7 @@ func _melee(cursor: Vector2) -> void:
 	if crown_rank == 0:
 		attack_cooldown = MELEE_COOLDOWN
 		warrior.play_action(&"SwordAttack")
+		_audio.play_effect(&"punch")
 		_hit_melee_targets()
 		return
 	attack_cooldown = SWORD_COOLDOWN
@@ -322,7 +369,8 @@ func _cast_snow(cursor: Vector2) -> void:
 	if is_instance_valid(opponent) and opponent.is_in_group(&"opponents"):
 		_frost_target = opponent.shape_owner_get_owner(opponent.shape_find_owner(aim.shape)) as Node3D
 	attack_cooldown = MAGIC_COOLDOWN
-	_begin_attack(Attack.FROST, &"FrostCast")
+	_begin_attack(Attack.FROST, &"StaffCast")
+	_sync_equipment()
 	warrior.begin_charge(crown_rank > 0)
 
 func _begin_attack(kind: Attack, clip: StringName) -> void:
@@ -339,16 +387,17 @@ func _advance_attack(delta: float) -> void:
 	if _pending_attack == Attack.SWORD:
 		if previous > 0.11 and _contact_remaining <= 0.11:
 			warrior.start_blade_trail()
+			_audio.play_effect(&"sword_swing")
 	else:
 		warrior.update_charge(clampf(1.0 - _contact_remaining / _contact_delay, 0.0, 1.0), crown_rank > 0)
 	if _contact_remaining > 0.0:
 		return
 	var resolved := _pending_attack
 	_pending_attack = Attack.NONE
-	if resolved == Attack.SWORD:
-		_hit_melee_targets()
-	else:
-		_release_snow()
+	match resolved:
+		Attack.SWORD: _hit_melee_targets()
+		Attack.FROST: _release_snow()
+		Attack.WAVE: _release_wave()
 
 func _cancel_attack() -> void:
 	_pending_attack = Attack.NONE
@@ -360,6 +409,7 @@ func _hit_melee_targets() -> void:
 	var eye := global_position + Vector3.UP * 0.75
 	var space := get_world_3d().direct_space_state
 	var reach_squared := pow(_melee_reach(), 2)
+	var connected := false
 	for opponent: Node3D in get_tree().get_nodes_in_group(&"opponents"):
 		var offset := opponent.global_position - global_position
 		var flat := Vector3(offset.x, 0.0, offset.z)
@@ -368,8 +418,11 @@ func _hit_melee_targets() -> void:
 		if not flat.is_zero_approx() and forward.dot(flat.normalized()) < 0.24:
 			continue
 		var query := PhysicsRayQueryParameters3D.create(eye, eye + offset, 1)
-		if space.intersect_ray(query).is_empty() and opponent.receive_hit(melee_power(), 0.0, &"melee"):
+		if space.intersect_ray(query).is_empty() and opponent.receive_hit(melee_power(), 0.0, &"melee", self):
+			connected = true
 			landed_hit.emit(&"melee", opponent)
+	if connected:
+		_audio.play_effect(&"sword_hit" if crown_rank > 0 else &"punch_hit")
 
 func _melee_reach() -> float:
 	return 2.45 if crown_rank > 0 else 2.0
@@ -411,11 +464,12 @@ func _aim(cursor: Vector2, distance_from_hero: float) -> Dictionary:
 	return hit
 
 func _release_snow() -> void:
-	var hand: Vector3 = warrior.palm.global_position
+	var hand: Vector3 = warrior.cast_origin()
 	var target := _frost_target
 	_frost_target = null
 	var aim_point := target.global_position if is_instance_valid(target) else _frost_aim
 	warrior.end_charge()
+	CombatFeedback.cast_staff(hand)
 	var strength := 1.0 + 0.38 * minf(crown_rank, 3)
 	var chest := global_position + Vector3.UP * 1.0
 	var cover := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(chest, hand, 1))
@@ -440,7 +494,15 @@ func _release_snow() -> void:
 func _cast_wave() -> void:
 	wave_cooldown = FROST_WAVE_COOLDOWN
 	attack_cooldown = 0.55
-	warrior.play_action(&"FrostCast")
+	_begin_attack(Attack.WAVE, &"StaffWave")
+	_sync_equipment()
+	warrior.begin_charge(true)
+
+func _release_wave() -> void:
+	var tip: Vector3 = warrior.cast_origin()
+	warrior.end_charge()
+	CombatFeedback.cast_staff(tip, true)
+	Effects.burst(get_parent(), tip, 1.2, Effects.ICE)
 	var wave := FrostWave.new()
 	wave.source = self
 	wave.damage = 24 + 7 * crown_rank + (8 if Journey.progress.artifacts.has("ICE_CHARM") else 0)
