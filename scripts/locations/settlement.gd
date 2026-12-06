@@ -7,7 +7,7 @@ const Hud := preload("res://scenes/ui/camp_hud.tscn")
 const Guard := preload("res://scenes/characters/guard.tscn")
 const Overlay := preload("res://scripts/ui/journey_overlay.gd")
 const World := preload("res://scripts/locations/settlement_world.gd")
-const Chest := preload("res://scripts/locations/supply_chest.gd")
+const Relic := preload("res://scripts/locations/steppe_relic.gd")
 const Interaction := preload("res://scripts/locations/interaction.gd")
 const Resident := preload("res://scripts/characters/resident.gd")
 const Castle := preload("res://scripts/locations/crownfall_castle.gd")
@@ -87,7 +87,7 @@ func _ready() -> void:
 		_spawn_challenge()
 	if chapter < 4:
 		_place_supplies("settlement_%d" % chapter,
-			[Vector3(10, 0, -9), Vector3(-11, 0, -19.8), Vector3(9, 0, -24)][chapter - 1],
+			[Vector3(7.6, 0, -8.0), Vector3(-11, 0, -19.8), Vector3(9, 0, -24)][chapter - 1],
 			["HEARTHSTONE", "ICE_CHARM", "IRON_TOKEN"][chapter - 1])
 	if chapter == 1 and not Journey.progress.collections.has("lost_toy"):
 		_place_lost_toy()
@@ -113,14 +113,15 @@ func _ready() -> void:
 		Interaction.register(_altar, "COLLECT_SHARD", _award, func() -> bool: return _stage() == 2, 2.75)
 	_refresh_goal()
 
+## The village's reward: a relic with a symbol of Kazakhstan or Karaganda instead of a chest.
 func _place_supplies(id: String, at: Vector3, artifact := "") -> void:
-	var chest := Chest.new()
-	chest.id = id
-	chest.artifact = artifact
-	chest.position = at
-	chest.player = player
-	chest.hud = hud
-	add_child(chest)
+	var relic := Relic.new()
+	relic.id = id
+	relic.artifact = artifact
+	relic.position = at
+	relic.player = player
+	relic.hud = hud
+	add_child(relic)
 
 func _place_lost_toy() -> void:
 	var toy := Node3D.new()

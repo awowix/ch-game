@@ -43,9 +43,9 @@ OPEN_CHEST,Open Chest,Открыть сундук,Сандықты ашу
 OPEN_GATE,Open Gate,Открыть ворота,Қақпаны ашу
 COLLECT_ARTIFACT,Collect Artifact,Забрать артефакт,Жәдігерді алу
 CLAIM_THRONE,Claim the Throne,Вернуть трон,Тақты қайтару
-HEARTHSTONE,Hearthstone · +12 max HP,Камень очага · +12 к максимальному HP,Ошақ тасы · ең көп HP +12
-ICE_CHARM,Frost Charm · +8 ice damage,Ледяной оберег · +8 к урону льдом,Аяз тұмары · мұз зияны +8
-IRON_TOKEN,Iron Token · 12% damage resistance,Железный знак · защита от 12% урона,Темір белгі · зияннан 12% қорғаныс
+HEARTHSTONE,Golden Shanyrak · +12 max HP,Золотой шаңырақ · +12 к максимальному HP,Алтын шаңырақ · ең көп HP +12
+ICE_CHARM,Silver Tumar · +8 ice damage,Серебряный тұмар · +8 к урону льдом,Күміс тұмар · мұз зияны +8
+IRON_TOKEN,Karaganda Miner's Helmet · 12% damage resistance,Каска шахтёра Караганды · защита от 12% урона,Қарағанды шахтерінің каскасы · зияннан 12% қорғаныс
 CHEST_REWARD,Supplies recovered,Припасы найдены,Керек-жарақ табылды
 CURRENT,You are here,Ты здесь,Сен осындасың
 COMPLETED,Completed,Пройдено,Аяқталды
@@ -287,3 +287,4 @@ OUTRO_END,The End,Конец,Соңы
 STAT_TIME,Time,Время,Уақыт
 STAT_SHARDS,Shards,Осколки,Сынықтар
 STAT_ARTIFACTS,Artifacts,Артефакты,Жәдігерлер
+TAKE_RELIC,Take,Взять,Алу
