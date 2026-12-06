@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btgibjoqqvsep"
-path="res://.godot/imported/frostwood_staff.svg-d18b366772aa682c0e472c35b641641d.ctex"
+uid="uid://b2rkpwajg1y8p"
+path="res://.godot/imported/icon_frost_wave.svg-21e9afe3a53b5bd47cad1e23e08f56e5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/storybook/frostwood_staff.svg"
-dest_files=["res://.godot/imported/frostwood_staff.svg-d18b366772aa682c0e472c35b641641d.ctex"]
+source_file="res://assets/ui/icon_frost_wave.svg"
+dest_files=["res://.godot/imported/icon_frost_wave.svg-21e9afe3a53b5bd47cad1e23e08f56e5.ctex"]
 
 [params]
 

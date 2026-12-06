@@ -44,16 +44,12 @@ var _audio := PlayerAudio.new()
 var _hit_meshes: Array[Node] = []
 var magic_selected := false
 var hovered_enemy: Node3D
-var _attack_requested := false
-var _attack_cursor := Vector2.ZERO
+var _attack_buffer := 0.0
 var _frost_target: Node3D
 var _frost_aim := Vector3.ZERO
 var _melee_direction := Vector3.ZERO
 var _wave_buffer := 0.0
 var _window_focused := true
-var _looking := false
-var _look_cursor := Vector2.ZERO
-var _cursor_position := Vector2.INF
 var cinematic := false
 var nearby_interaction: Node3D
 var _interact_requested := false
@@ -83,41 +79,30 @@ func _ready() -> void:
 	camera.position.z = spring_arm.spring_length
 	health.depleted.connect(_on_depleted)
 	_window_focused = get_window().has_focus()
-	get_window().mouse_exited.connect(_on_mouse_exited)
 	set_controls_captured(true)
 
 func set_controls_captured(captured: bool) -> void:
 	controls_captured = captured
 	if not captured:
 		_clear_control_requests()
-	else:
-		_cursor_position = get_viewport().get_mouse_position()
 	_update_mouse_mode()
 
 func _clear_control_requests() -> void:
 	_audio.stop_steps()
 	_interact_requested = false
-	_attack_requested = false
+	_attack_buffer = 0.0
 	_wave_buffer = 0.0
-	_end_camera_look()
 	_set_hovered_enemy(null)
+
+## While the hero is playable the mouse is captured: it turns the camera, and every attack goes
+## to the crosshair in the middle of the screen. Menus, dialogues and cutscenes give the pointer back.
+func _wants_capture() -> bool:
+	return controls_captured and _window_focused and active and not cinematic
 
 func _update_mouse_mode() -> void:
-	var capture := _looking and controls_captured and _window_focused and active and not cinematic
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
-
-func _end_camera_look() -> void:
-	if not _looking:
-		return
-	_looking = false
-	_update_mouse_mode()
-	if _window_focused:
-		_cursor_position = _look_cursor
-		get_viewport().warp_mouse(_look_cursor)
-
-func _on_mouse_exited() -> void:
-	_cursor_position = Vector2.INF
-	_set_hovered_enemy(null)
+	var mode := Input.MOUSE_MODE_CAPTURED if _wants_capture() else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -128,25 +113,17 @@ func _notification(what: int) -> void:
 		_window_focused = true
 		_update_mouse_mode()
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventMouse and not _looking:
-		_cursor_position = event.position
-	if _looking and event.is_action_released(&"camera_look"):
-		_end_camera_look()
-		get_viewport().set_input_as_handled()
-
 func _unhandled_input(event: InputEvent) -> void:
-	if not active or not controls_captured or not _window_focused or cinematic:
+	if not _wants_capture():
 		return
-	if event.is_action_pressed(&"camera_look"):
-		_look_cursor = event.position
-		_looking = true
-		_set_hovered_enemy(null)
-		_update_mouse_mode()
+	# Browsers grant pointer lock only inside a click, so a click that finds the mouse free
+	# takes it back instead of attacking.
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"melee"):
-		_attack_requested = true
-		_attack_cursor = _look_cursor if _looking else event.position
+		# Kept briefly, so a click just before the cooldown ends still lands.
+		_attack_buffer = 0.3
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"frost_wave") and not event.is_echo():
 		request_frost_wave()
@@ -157,12 +134,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"select_melee") or event.is_action_pressed(&"select_magic"):
 		select_weapon(event.is_action_pressed(&"select_magic"))
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and _looking:
-		var look_scale: float = LOOK_SENSITIVITY * GameSettings.mouse_sensitivity
-		orbit.rotate_y(-event.screen_relative.x * look_scale)
-		pitch.rotation.x = clampf(pitch.rotation.x - event.screen_relative.y * look_scale, -1.21, 0.83)
-		if event.screen_relative.length_squared() >= 4.0:
-			performed.emit(&"look")
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		turn_camera(event.screen_relative)
+
+func turn_camera(motion: Vector2) -> void:
+	var look_scale: float = LOOK_SENSITIVITY * GameSettings.mouse_sensitivity
+	orbit.rotate_y(-motion.x * look_scale)
+	pitch.rotation.x = clampf(pitch.rotation.x - motion.y * look_scale, -1.21, 0.83)
+	if motion.length_squared() >= 4.0:
+		performed.emit(&"look")
+
+## The point under the crosshair, in viewport pixels.
+func crosshair() -> Vector2:
+	return get_viewport().get_visible_rect().size * 0.5
 
 func select_weapon(select_magic: bool) -> void:
 	if magic_selected == select_magic:
@@ -238,13 +222,14 @@ func _physics_process(delta: float) -> void:
 		if _wave_buffer > 0.0 and wave_cooldown == 0.0:
 			_wave_buffer = 0.0
 			_cast_wave()
-		elif _attack_requested and attack_cooldown == 0.0:
+		elif _attack_buffer > 0.0 and attack_cooldown == 0.0:
+			_attack_buffer = 0.0
 			if magic_selected:
-				_cast_snow(_attack_cursor)
+				_cast_snow(crosshair())
 			else:
-				_melee(_attack_cursor)
+				_melee(crosshair())
 	_wave_buffer = maxf(0.0, _wave_buffer - delta)
-	_attack_requested = false
+	_attack_buffer = maxf(0.0, _attack_buffer - delta)
 	nearby_interaction = Interaction.choose(self) if captured else null
 	if _interact_requested:
 		_interact_requested = false
@@ -345,13 +330,8 @@ func respawn_at(point: Vector3) -> void:
 	set_controls_captured(true)
 
 func _melee(cursor: Vector2) -> void:
-	var aim_point: Vector3 = _aim(cursor, camera.far).position
-	_melee_direction = aim_point - global_position
-	_melee_direction.y = 0.0
-	if _melee_direction.is_zero_approx():
-		_melee_direction = -visual.global_basis.z
-	else:
-		_melee_direction = _melee_direction.normalized()
+	_melee_direction = _attack_heading(_aim(cursor, camera.far).position)
+	face(_melee_direction)
 	if crown_rank == 0:
 		attack_cooldown = MELEE_COOLDOWN
 		warrior.play_action(&"SwordAttack")
@@ -364,6 +344,7 @@ func _melee(cursor: Vector2) -> void:
 func _cast_snow(cursor: Vector2) -> void:
 	var aim := _aim(cursor, MAGIC_RANGE)
 	_frost_aim = aim.position
+	face(_attack_heading(_frost_aim))
 	var opponent := aim.get("collider") as CollisionObject3D
 	if is_instance_valid(opponent) and opponent.is_in_group(&"opponents"):
 		_frost_target = opponent.shape_owner_get_owner(opponent.shape_find_owner(aim.shape)) as Node3D
@@ -403,6 +384,17 @@ func _cancel_attack() -> void:
 	_frost_target = null
 	warrior.cancel_effects()
 
+## Flat direction from the hero toward an aim point. A point at the hero's feet, or behind him
+## when the camera looks steeply down, falls back to where the camera faces.
+func _attack_heading(aim_point: Vector3) -> Vector3:
+	var view := -camera.global_basis.z
+	view.y = 0.0
+	view = view.normalized() if not view.is_zero_approx() else -visual.global_basis.z
+	var toward := (aim_point - global_position) * Vector3(1, 0, 1)
+	if toward.length_squared() < 0.36 or toward.normalized().dot(view) < 0.0:
+		return view
+	return toward.normalized()
+
 func _hit_melee_targets() -> void:
 	var forward := _melee_direction if not _melee_direction.is_zero_approx() else -visual.global_basis.z
 	var eye := global_position + Vector3.UP * 0.75
@@ -426,19 +418,10 @@ func _hit_melee_targets() -> void:
 func _melee_reach() -> float:
 	return 2.45 if crown_rank > 0 else 2.0
 
-func points_at_interaction() -> bool:
-	if not is_instance_valid(nearby_interaction) or not _cursor_position.is_finite():
-		return false
-	var point := nearby_interaction.global_position
-	if camera.is_position_behind(point):
-		return false
-	var head := point + Vector3.UP * (0.55 if nearby_interaction.get_parent() is CharacterBody3D else 0.1)
-	return camera.unproject_position(head).distance_squared_to(_cursor_position) <= 34.0 * 34.0
-
 func _update_target() -> void:
 	var next: Node3D
-	if controls_captured and _window_focused and not _looking and get_viewport().get_visible_rect().has_point(_cursor_position):
-		var hit := _aim(_cursor_position, camera.far).get("collider") as Node3D
+	if _wants_capture():
+		var hit := _aim(crosshair(), camera.far).get("collider") as Node3D
 		if is_instance_valid(hit) and hit.is_in_group(&"opponents"):
 			next = hit
 	_set_hovered_enemy(next)

@@ -32,8 +32,7 @@ func _ready() -> void:
 	_make_book()
 	_make_result()
 	_dock = Dock.new()
-	_place(screen, _dock, Vector2(0.5, 1.0), Rect2(-145, -104, 290, 100))
-	_dock.mouse_filter = Control.MOUSE_FILTER_STOP
+	_place(screen, _dock, Vector2(0.5, 1.0), Rect2(Vector2(-Dock.SIZE.x * 0.5, -Dock.SIZE.y - 14), Dock.SIZE))
 	_area_title = Label.new()
 	_area_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Storybook.ink(_area_title, 43, Color("#fff0c2"), 9)
@@ -97,10 +96,15 @@ func _bar(tone: Color) -> StyleBoxFlat:
 
 func _make_objective() -> void:
 	var card := PanelContainer.new()
-	_place(screen, card, Vector2(0.5, 0), Rect2(-204, 10, 408, 58))
-	var style := Storybook.panel()
-	style.set_content_margin(SIDE_TOP, 9)
-	style.set_content_margin(SIDE_BOTTOM, 9)
+	# Dark card like the location plate: light ink on the paper scroll was unreadable. It grows
+	# downward when a long objective wraps. A copy, so the shared panel style keeps its margins.
+	_place(screen, card, Vector2(0.5, 0), Rect2(-230, 12, 460, 50))
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	var style := Storybook.panel(false).duplicate() as StyleBoxTexture
+	style.set_content_margin(SIDE_LEFT, 30)
+	style.set_content_margin(SIDE_RIGHT, 30)
+	style.set_content_margin(SIDE_TOP, 11)
+	style.set_content_margin(SIDE_BOTTOM, 12)
 	card.add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,6 +122,7 @@ func _make_objective() -> void:
 	objective = Label.new()
 	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Storybook.ink(objective, 19, Color("#f5ebd4"), 4)
 	column.add_child(objective)
 	clear_lesson()
 	guide_button = Button.new()
@@ -143,7 +148,7 @@ func set_objective(message: String) -> void:
 	objective.text = message
 
 func set_lesson(key: String, ordinal: int, total: int) -> void:
-	_lesson_key.text = _key_text(key)
+	_lesson_key.text = key
 	_lesson_step.text = "   %d / %d" % [ordinal, total]
 	_lesson_key.get_parent().show()
 
@@ -182,15 +187,15 @@ func _make_book() -> void:
 	_place(page_art, pages, Vector2.ZERO, Rect2(97, 57, 748, 411))
 	var movement := _page(pages, "BOOK_MOVEMENT")
 	_guide_row(movement, "WASD", "TUTOR_WALK", Storybook.move(0))
-	_guide_row(movement, "RMB", "TUTOR_LOOK", Storybook.move(1))
+	_guide_row(movement, "KEY_MOUSE", "TUTOR_LOOK", Storybook.move(1))
 	_guide_row(movement, "Shift", "TUTOR_SPRINT", Storybook.move(2))
 	_guide_row(movement, "Space", "TUTOR_JUMP", Storybook.move(3))
 	_guide_row(movement, "Ctrl", "TUTOR_DODGE", Storybook.move(4))
 	_guide_row(movement, "E", "BOOK_INTERACT", Storybook.move(5))
 	var combat := _page(pages, "BOOK_COMBAT")
-	_guide_row(combat, "WheelUp", "BOOK_MELEE", Storybook.icon(Storybook.Icon.FIST))
-	_guide_row(combat, "WheelDown", "BOOK_MAGIC", Storybook.icon(Storybook.Icon.STAFF))
-	_guide_row(combat, "LMB", "ATTACK_GUIDE", Storybook.icon(Storybook.Icon.SWORD))
+	_guide_row(combat, "1", "BOOK_MELEE", Storybook.icon(Storybook.Icon.FIST))
+	_guide_row(combat, "2", "BOOK_MAGIC", Storybook.icon(Storybook.Icon.STAFF))
+	_guide_row(combat, "LMB", "ATTACK_GUIDE", Storybook.CROSSHAIR)
 	_guide_row(combat, "Q", "BOOK_WAVE", Storybook.icon(Storybook.Icon.WAVE))
 	_guide_row(combat, "M / I / Esc", "BOOK_WINDOWS")
 	close_guide_button = _button(page_art, "CLOSE", close_guide)
@@ -225,7 +230,7 @@ func _guide_row(parent: Control, key: String, text: String, art: Texture2D = nul
 	keycap.add_theme_stylebox_override("panel", border)
 	row.add_child(keycap)
 	var mark := Label.new()
-	mark.text = _key_text(key)
+	mark.text = key
 	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Storybook.ink(mark, 16, Color("#f4deb2"), 1)
 	keycap.add_child(mark)
@@ -237,12 +242,6 @@ func _guide_row(parent: Control, key: String, text: String, art: Texture2D = nul
 	description.add_theme_font_size_override("font_size", 17)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(description)
-
-func _key_text(key: String) -> String:
-	match key:
-		"WheelDown": return "UI_WHEEL_DOWN"
-		"WheelUp": return "UI_WHEEL_UP"
-		_: return key
 
 func _make_result() -> void:
 	result = _veil()

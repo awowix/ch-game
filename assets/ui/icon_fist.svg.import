@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byen8h5qpota4"
-path="res://.godot/imported/magic_cursor.svg-c7635c646950d6f239479e51a4373249.ctex"
+uid="uid://c247vvwh25j4p"
+path="res://.godot/imported/icon_fist.svg-799d9c137fdd03dbe24e4b878bce84f0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/storybook/magic_cursor.svg"
-dest_files=["res://.godot/imported/magic_cursor.svg-c7635c646950d6f239479e51a4373249.ctex"]
+source_file="res://assets/ui/icon_fist.svg"
+dest_files=["res://.godot/imported/icon_fist.svg-799d9c137fdd03dbe24e4b878bce84f0.ctex"]
 
 [params]
 

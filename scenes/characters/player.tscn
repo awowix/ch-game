@@ -45,7 +45,7 @@ rotation = Vector3(-0.22, 0, 0)
 
 [node name="SpringArm" type="SpringArm3D" parent="CameraYaw/Pitch"]
 position = Vector3(0.53, 0, 0)
-collision_mask = 1
+collision_mask = 9
 shape = SubResource("Camera")
 spring_length = 4.7
 margin = 0.13

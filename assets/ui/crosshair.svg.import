@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://efsvaluxvcxt"
-path="res://.godot/imported/interact.svg-c5880a02f51052c7a6477fab5c5aa5e3.ctex"
+uid="uid://bjugm8rdknju4"
+path="res://.godot/imported/crosshair.svg-f183e8b0831123ed2f61913d78fdafdb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/storybook/interact.svg"
-dest_files=["res://.godot/imported/interact.svg-c5880a02f51052c7a6477fab5c5aa5e3.ctex"]
+source_file="res://assets/ui/crosshair.svg"
+dest_files=["res://.godot/imported/crosshair.svg-f183e8b0831123ed2f61913d78fdafdb.ctex"]
 
 [params]
 

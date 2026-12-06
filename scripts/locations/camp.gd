@@ -11,11 +11,11 @@ const Guard := preload("res://scenes/characters/guard.tscn")
 const Dummy := preload("res://scenes/characters/training_dummy.tscn")
 const PRACTICE: Dictionary = {
 	Progress.Step.WALK: [&"walk", "TUTOR_WALK", "WASD"],
-	Progress.Step.LOOK: [&"look", "TUTOR_LOOK", "RMB"],
+	Progress.Step.LOOK: [&"look", "TUTOR_LOOK", "KEY_MOUSE"],
 	Progress.Step.SPRINT: [&"sprint", "TUTOR_SPRINT", "Shift"],
 	Progress.Step.JUMP: [&"jump", "TUTOR_JUMP", "Space"],
 	Progress.Step.DODGE: [&"dodge", "TUTOR_DODGE", "Ctrl"],
-	Progress.Step.SELECT: [&"select_magic", "TUTOR_SELECT", "WheelDown"],
+	Progress.Step.SELECT: [&"select_magic", "TUTOR_SELECT", "2"],
 }
 
 @onready var player := $Player

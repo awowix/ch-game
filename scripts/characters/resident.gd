@@ -41,6 +41,8 @@ var _target: Node3D
 var _agent: NavigationAgent3D
 var _pose: Node3D
 var _caption: Label3D
+var _meshes: Array[GeometryInstance3D] = []
+var _fade := 0.0
 
 func _ready() -> void:
 	collision_layer = 0
@@ -65,6 +67,7 @@ func _ready() -> void:
 	_pose.add_child(display)
 	add_child(_pose)
 	_tint(display)
+	_meshes.assign(display.find_children("*", "GeometryInstance3D", true, false))
 	if role == "watch":
 		_equip_shield()
 	_caption = Label3D.new()
@@ -138,6 +141,20 @@ func _physics_process(delta: float) -> void:
 	if _ground_recovery.update(self, delta, 0.38, 1.62):
 		_steering = Steering.new()
 	_pose.update_locomotion(delta, Vector2(velocity.x, velocity.z).length(), is_on_floor(), desired.length() > 3.0)
+	if allied:
+		_fade_near_camera()
+
+## A follower that steps right in front of the camera would fill the screen and hide the hero,
+## so it turns see-through while it is that close.
+func _fade_near_camera() -> void:
+	var eye: Vector3 = player.camera.global_position
+	var gap := eye.distance_to(global_position + Vector3.UP * 0.9 * stature)
+	var fade := clampf((2.2 - gap) / 1.0, 0.0, 0.8)
+	if absf(fade - _fade) < 0.02:
+		return
+	_fade = fade
+	for mesh in _meshes:
+		mesh.transparency = fade
 
 func _walk_route(delta: float) -> Vector3:
 	if route.is_empty():

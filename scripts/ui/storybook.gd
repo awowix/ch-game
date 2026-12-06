@@ -8,24 +8,28 @@ const BUTTON_HOVER: Texture2D = preload("res://assets/ui/menu_button_hover.svg")
 const INVENTORY_BAR: Texture2D = preload("res://assets/ui/inventory_ribbon.svg")
 const NIGHT: Texture2D = preload("res://assets/ui/storybook/dark-card.svg")
 const SLOT: Texture2D = preload("res://assets/ui/inventory_slot.svg")
-const STAFF_ICON := preload("res://assets/ui/storybook/frostwood_staff.svg")
+enum Icon { HEART, SHARD, EMPTY_SHARD, FIST, SWORD, ICE, WAVE, SCROLL, CROWN, STAFF }
+const SLOT_ACTIVE: Texture2D = preload("res://assets/ui/inventory_slot_active.svg")
+const CROSSHAIR: Texture2D = preload("res://assets/ui/crosshair.svg")
+## One drawing per weapon, shared by the ability dock, the inventory and the controls book.
+const WEAPON_ICONS := {
+	Icon.FIST: preload("res://assets/ui/icon_fist.svg"),
+	Icon.SWORD: preload("res://assets/ui/icon_sword.svg"),
+	Icon.STAFF: preload("res://assets/ui/icon_snow_staff.svg"),
+	Icon.WAVE: preload("res://assets/ui/icon_frost_wave.svg"),
+}
 const BOOK := preload("res://assets/ui/storybook/book.png")
 const ICONS := preload("res://assets/ui/storybook/icons.png")
 const MOVES := preload("res://assets/ui/storybook/movement.png")
-const CURSORS := [
-	preload("res://assets/ui/storybook/cursor.svg"),
-	preload("res://assets/ui/storybook/interact.svg"),
-	preload("res://assets/ui/storybook/magic_cursor.svg"),
-]
+const CURSOR: Texture2D = preload("res://assets/ui/storybook/cursor.svg")
 
-enum Icon { HEART, SHARD, EMPTY_SHARD, FIST, SWORD, ICE, WAVE, SCROLL, CROWN, STAFF }
 static var _panel_paper: StyleBoxTexture
 static var _panel_dark: StyleBoxTexture
 static var _button_style: StyleBoxTexture
 static var _button_hover_style: StyleBoxTexture
 static var _icons: Dictionary[int, AtlasTexture] = {}
 static var _moves: Dictionary[int, AtlasTexture] = {}
-static var _cursor := -1
+static var _cursor_set := false
 
 static func _texture_box(texture: Texture2D, edge: float, pad_x: float, pad_y: float) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
@@ -87,8 +91,8 @@ static func skin(paper := false) -> Theme:
 	return theme
 
 static func icon(index: int) -> Texture2D:
-	if index == Icon.STAFF:
-		return STAFF_ICON
+	if WEAPON_ICONS.has(index):
+		return WEAPON_ICONS[index]
 	if not _icons.has(index):
 		var atlas := AtlasTexture.new()
 		atlas.atlas = ICONS
@@ -109,17 +113,17 @@ static func move(index: int) -> Texture2D:
 	return _moves[index]
 
 static func clear_cursor() -> void:
-	_cursor = -1
+	_cursor_set = false
 	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
 		Input.set_custom_mouse_cursor(null, shape)
 
-static func cursor(mode := 0) -> void:
-	if _cursor == mode:
+## The quill pointer for menus. In play the pointer is captured and the crosshair aims instead.
+static func cursor() -> void:
+	if _cursor_set:
 		return
-	_cursor = mode
-	var tip := Vector2(20, 20) if mode == 2 else Vector2(5, 3)
+	_cursor_set = true
 	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
-		Input.set_custom_mouse_cursor(CURSORS[mode], shape, tip)
+		Input.set_custom_mouse_cursor(CURSOR, shape, Vector2(5, 3))
 
 static func ink(label: Label, font_size: int, tone := Color("#f5ebd4"), outline := 5) -> void:
 	label.add_theme_font_override("font", FONT)

@@ -62,8 +62,7 @@ FOREST_ROAD,Snowpine Wood,Заснеженный лес,Қарлы орман
 MOUNTAIN_ROAD,Windglass Pass,Горный перевал,Тау асуы
 VALLEY_ROAD,Winter Valley,Зимняя долина,Қысқы аңғар
 ROYAL_ROAD,Royal Road,Королевская дорога,Патша жолы
-COLDEL_LESSON,"Scroll down, hover over the dummy and press LMB","Прокрути вниз, наведи курсор на манекен и нажми ЛКМ","Дөңгелекті төмен айналдырып, меңзерді нысанаға апар да, сол жақ батырманы бас"
-ATTACK_GUIDE,Swing ahead or cast at the enemy under the pointer,Удар перед собой или магия по врагу под курсором,Алға соққы жаса немесе меңзер астындағы жауға сиқыр қолдан
+ATTACK_GUIDE,Strike or cast where the crosshair points.,"Удар или магия туда, куда смотрит прицел.",Көздегіш нұсқаған жаққа соққы не сиқыр.
 MODE_GUIDE,↑ Melee · ↓ Ice Magic · Q Frost Wave after shard two,↑ Ближний бой · ↓ Ледяная магия · Q Ледяная волна после второго осколка,↑ Жақын ұрыс · ↓ Мұз сиқыры · Q Аяз толқыны екінші сынықтан кейін
 MORE_GUIDE,Pause · Controls · Map · Inventory · Interact · Potion,Пауза · Справочник · Карта · Инвентарь · Действие · Зелье,Үзіліс · Басқару · Карта · Қоржын · Әрекет · Сусын
 Щелкунчик рухнул у подножия трона. Впервые за долгую зиму городские ворота открылись изнутри.,"The Nutcracker fell at the foot of the throne. For the first time all winter, the city gates opened from within.",Щелкунчик рухнул у подножия трона. Впервые за долгую зиму городские ворота открылись изнутри.,Шақпақша тақ түбіне құлады. Ұзақ қыста алғаш рет қала қақпасы іштен ашылды.
@@ -193,10 +192,8 @@ TOY_FOUND,The wooden mouse belongs to Pip.,Деревянная мышка пр�
 RETURN_TOY,Return the toy,Вернуть игрушку,Ойыншықты қайтару
 TOY_THANKS,I thought the snow had swallowed it! Take this for the road.,"Я думала, её снег проглотил! Возьми это в дорогу.",Қар жұтып қойды деп ойладым! Мынаны жолға ал.
 BLOCK_GUIDE,Hold F to block frontal attacks after unlocking the shield.,Удерживай F для защиты спереди после получения щита.,Қалқанды алған соң алдыңғы соққылардан қорғану үшін F пернесін басып тұр.
-MODE_KEYS,Mouse wheel · Q,Колёсико · Q,Тінтуір дөңгелегі · Q
 CREDITS_BODY,RAT KING team\nMedieval Modular House by abuhaniffah1230 · CC BY 4.0,"Команда RAT KING\nMedieval Modular House — abuhaniffah1230, CC BY 4.0","RAT KING командасы\nMedieval Modular House — abuhaniffah1230, CC BY 4.0"
 Cooldown,Cooldown,Перезарядка,Қалпына келу уақыты
-MELEE_LESSON,"Scroll up, face the nearby dummy and press LMB","Прокрути вверх, встань лицом к манекену и ударь ЛКМ","Дөңгелекті жоғары айналдырып, нысанаға бет бұр да, сол жақ батырманы бас"
 FORGOTTEN_DEPTHS,Forgotten Depths,Забытые Глубины,Ұмытылған Тұңғиық
 FROSTWOOD,Frostwood,Морозный лес,Аязды орман
 IRONWOOD_ALERT,The Nutcracker bars your way!,Щелкунчик запретил тебя пропускать!,Шақпақша саған жол беруге тыйым салды!
@@ -219,33 +216,29 @@ NUTCRACKER_CHALLENGE,"The Mouse King is gone, little heir. This kingdom is mine,
 SIT_THRONE,Sit on the Throne,Сесть на трон,Таққа отыру
 STAND_UP,Stand Up,Встать,Орныңнан тұру
 CROWN_RECLAIMED,RAT KING — The Crown Reclaimed,RAT KING — Корона возвращена,RAT KING — Тәж қайтарылды
-MOVE_LOOK_KEYS,WASD · RMB,WASD · ПКМ,WASD · Оң жақ батырма
-MOVE_LOOK_GUIDE,Walk with WASD. Hold RMB and move the mouse to orbit.,Ходи на WASD. Удерживай ПКМ и двигай мышью для обзора.,WASD арқылы жүр. Камераны бұру үшін оң жақ батырманы басып тұрып тінтуірді қозға.
 DEFEAT_NUTCRACKER,Defeat the Nutcracker,Победи Щелкунчика,Шақпақшаны жең
 TUTOR_WALK,Walk around the courtyard.,Пройдись по двору.,Ауланы аралап жүр.
-TUTOR_LOOK,Hold RMB and move the mouse to look around.,Удерживай ПКМ и двигай мышью для обзора.,"Айналаға қарау үшін оң жақ батырманы басып, тінтуірді қозға."
+TUTOR_LOOK,Move the mouse to look around.,"Двигай мышью, чтобы осмотреться.",Айналаға қарау үшін тінтуірді қозғалт.
 TUTOR_SPRINT,Hold Shift to run where the camera looks.,Удерживай Shift для бега по направлению камеры.,Камера бағытымен жүгіру үшін Shift пернесін басып тұр.
 TUTOR_JUMP,Jump over an obstacle.,Перепрыгни препятствие.,Кедергіден секіріп өт.
 TUTOR_DODGE,Dodge to evade an attack.,"Сделай уклонение, чтобы избежать удара.",Соққыдан жалтарып көр.
-TUTOR_MELEE,Face the dummy and strike.,Встань лицом к манекену и ударь.,"Нысанаға бет бұрып, соққы жаса."
-TUTOR_SELECT,Scroll down to draw the ice staff.,"Прокрути колёсико вниз, чтобы достать ледяной посох.",Мұз таяғын алу үшін дөңгелекті төмен айналдыр.
-TUTOR_SNOW,Point at the dummy and fire the staff with LMB.,Наведи курсор на манекен и выстрели из посоха ЛКМ.,"Меңзерді нысанаға апарып, сол жақ батырмамен мұз ат."
+TUTOR_MELEE,Aim at the dummy and strike with LMB.,Наведи прицел на манекен и ударь ЛКМ.,"Көздегішті нысанаға бағыттап, сол жақ батырмамен соқ."
+TUTOR_SELECT,Press 2 to draw the ice staff.,"Нажми 2, чтобы достать ледяной посох.",Мұз таяғын алу үшін 2 пернесін бас.
+TUTOR_SNOW,Aim the crosshair at the dummy and fire the staff with LMB.,Наведи прицел на манекен и выстрели из посоха ЛКМ.,"Көздегішті нысанаға бағыттап, сол жақ батырмамен мұз ат."
 TUTOR_INTERACT,Approach the marker and press E to interact.,Подойди к отметке и нажми E.,"Белгіге жақындап, E пернесін бас."
 TUTOR_MARKER,Touch the training marker,Коснуться учебной отметки,Жаттығу белгісіне қол тигізу
 BOOK_MOVEMENT,On the Trail,В пути,Жолда
 BOOK_COMBAT,In Battle,В бою,Шайқаста
 BOOK_INTERACT,"Talk, examine and collect.","Говори, осматривай и подбирай.","Сөйлес, зертте және жина."
-BOOK_MELEE,Select fists or the sword.,Выбери кулаки или меч.,Жұдырықты не қылышты таңда.
+BOOK_MELEE,"Fists, and the sword after the first shard.","Кулаки, а после первого осколка — меч.","Жұдырық, ал бірінші сынықтан кейін — қылыш."
 BOOK_MAGIC,Draw the ice staff.,Достань ледяной посох.,Мұз таяғын ал.
 BOOK_WAVE,Strike with the staff after the second shard.,Вызови волну посохом после второго осколка.,Екінші сынықтан соң таяқпен Аяз толқынын шақыр.
 BOOK_WINDOWS,"World Map, inventory and pause.","Карта мира, инвентарь и пауза.","Әлем картасы, қоржын және үзіліс."
-UI_WHEEL_UP,Wheel ↑,Колесо ↑,Дөңгелек ↑
-UI_WHEEL_DOWN,Wheel ↓,Колесо ↓,Дөңгелек ↓
 UI_LOCKED_SHORT,Locked,Закрыто,Жабық
 UI_DIALOGUE_NEXT,E · Next,E · Дальше,E · Келесі
 UI_MAP_CLOSE,M · Close,M · Закрыть,M · Жабу
 UI_TOY_RETURNED,The toy is back with Pip.,Игрушка вернулась к Крохе.,Ойыншық Титтейге қайтарылды.
-UI_REWARD_SWORD,"Sword unlocked. Scroll up for melee, then press LMB to swing.","Меч получен. Колёсико вверх — ближний бой, ЛКМ — взмах.","Қылыш алынды. Дөңгелек жоғары — жақын ұрыс, сол жақ батырма — соққы."
+UI_REWARD_SWORD,"Sword unlocked. Press 1 for melee, then LMB to swing.","Меч получен. 1 — ближний бой, ЛКМ — взмах.","Қылыш алынды. 1 — жақын ұрыс, сол жақ батырма — сілтеу."
 UI_REWARD_WAVE,Frost Wave unlocked. Press Q to cast it.,"Ледяная волна открыта. Нажми Q, чтобы вызвать её.",Аяз толқыны ашылды. Оны қолдану үшін Q пернесін бас.
 UI_REWARD_CROWN,The crown is restored. The wardens join you.,Корона восстановлена. Стражи выступают с тобой.,Тәж қалпына келді. Сақшылар саған қосылды.
 UI_RESPAWN,Return to the checkpoint. Your progress is saved.,Вернись к контрольной точке. Прогресс сохранён.,Бақылау нүктесіне орал. Ілгерілеу сақталды.
@@ -277,3 +270,5 @@ INTRO_S7_B,I will gather the army again. And the Nutcracker will answer for ever
 INTRO_CHOICE_THRONE,I will reclaim my father's throne.,Я верну трон отца.,Әкемнің тағын қайтарамын.
 INTRO_CHOICE_HOME,I will give the rats their home back.,Я верну крысам дом.,Егеуқұйрықтарға үйін қайтарамын.
 INTRO_S7_C,So began the heir's journey.,Так начался путь наследника.,Мұрагердің жолы осылай басталды.
+KEY_MOUSE,Mouse,Мышь,Тінтуір
+LMB,LMB,ЛКМ,Сол жақ батырма
