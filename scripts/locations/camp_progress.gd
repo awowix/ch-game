@@ -15,6 +15,7 @@ var artifacts := PackedStringArray()
 var defeated := PackedStringArray()
 var seconds := 0.0
 var throne_claimed := false
+var vow := -1 ## Choice from the intro: 0 = father's throne, 1 = a home for the rats.
 var guide_seen := false
 var step := Step.WALK
 var chapter := 0
@@ -47,6 +48,8 @@ func load_progress() -> void:
 	var elapsed: Variant = config.get_value("journey", "seconds", 0.0)
 	seconds = clampf(float(elapsed), 0.0, 1e8) if elapsed is float and is_finite(elapsed) else 0.0
 	throne_claimed = config.get_value("journey", "throne_claimed", false) == true
+	var saved_vow: Variant = config.get_value("journey", "vow", -1)
+	vow = saved_vow if saved_vow is int else -1
 	var seen: Variant = config.get_value(SECTION, "guide_seen", false)
 	guide_seen = seen is bool and seen
 	var saved_step: Variant = config.get_value(SECTION, "tutorial_step", Step.WALK)
@@ -181,6 +184,7 @@ func _save() -> bool:
 	config.set_value("journey", "seconds", seconds)
 	config.set_value("journey", "defeated", defeated)
 	config.set_value("journey", "throne_claimed", throne_claimed)
+	config.set_value("journey", "vow", vow)
 	var temporary := SAVE_PATH + ".tmp"
 	var error := config.save(temporary)
 	if error == OK:

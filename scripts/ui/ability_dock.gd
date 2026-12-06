@@ -52,7 +52,7 @@ func _draw() -> void:
 		if i == 2 and _unlock_glow > 0.0:
 			var pulse := 0.5 + 0.5 * sin(_time * 9.0)
 			draw_circle(box.get_center(), SLOT * 0.62, Color(0.6, 0.88, 1.0, 0.45 * pulse * minf(_unlock_glow, 1.0)))
-		draw_texture_rect(Storybook.SLOT_ACTIVE if chosen else Storybook.SLOT, box, false)
+		draw_texture_rect(Storybook.SLOT_ACTIVE if chosen else Storybook.INVENTORY_SLOT, box, false)
 		if chosen:
 			_frame.border_color = Color("#f9cc68")
 			draw_style_box(_frame, box.grow(-3))

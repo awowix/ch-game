@@ -272,3 +272,18 @@ INTRO_CHOICE_HOME,I will give the rats their home back.,Я верну крыса
 INTRO_S7_C,So began the heir's journey.,Так начался путь наследника.,Мұрагердің жолы осылай басталды.
 KEY_MOUSE,Mouse,Мышь,Тінтуір
 LMB,LMB,ЛКМ,Сол жақ батырма
+SKIP_TRAINING,Skip training,Пропустить обучение,Жаттығуды өткізу
+DIFFICULTY,Difficulty,Сложность,Қиындық
+DIFFICULTY_EASY,Easy,Лёгкая,Жеңіл
+DIFFICULTY_NORMAL,Normal,Средняя,Орташа
+DIFFICULTY_HARD,Hard,Сложная,Қиын
+OUTRO_1,The Nutcracker fell at the foot of the throne. His order crumbled like old lacquer.,"Щелкунчик рухнул у подножия трона. Его порядок рассыпался, как старый лак.",Шақпақша тақтың етегіне құлады. Оның тәртібі ескі лак сияқты үгітіліп түсті.
+OUTRO_2,The three pieces of the crown became one again.,Три части короны снова стали одной.,Тәждің үш бөлігі қайтадан біртұтас болды.
+OUTRO_3,"Warriors, mages and wardens stood side by side once more.","Воины, маги и стражи снова стояли плечом к плечу.","Жауынгерлер, сиқыршылар мен сақшылар қайтадан иық тірестіре тұрды."
+OUTRO_4,Father… we are together again.,Отец… мы снова вместе.,Әке… біз қайтадан біргеміз.
+OUTRO_5_THRONE,The heir reclaimed his father's throne — and left the gates open to all.,Наследник вернул трон отца — и оставил ворота открытыми для всех.,Мұрагер әкесінің тағын қайтарды — және қақпаны бәріне ашық қалдырды.
+OUTRO_5_HOME,The rats came home. And the gates will never close again.,Крысы вернулись домой. И ворота больше никогда не закроются.,Егеуқұйрықтар үйіне оралды. Енді қақпа ешқашан жабылмайды.
+OUTRO_END,The End,Конец,Соңы
+STAT_TIME,Time,Время,Уақыт
+STAT_SHARDS,Shards,Осколки,Сынықтар
+STAT_ARTIFACTS,Artifacts,Артефакты,Жәдігерлер

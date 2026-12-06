@@ -53,10 +53,15 @@ var _tip_mark: Marker3D
 var _damage_meshes: Array[Node] = []
 var _crack_coat: ShaderMaterial
 var _hovered := false
+var _base_health := 0
 
 func _ready() -> void:
 	add_to_group("opponents")
 	add_to_group("boss")
+	_base_health = health.maximum
+	health.maximum = GameSettings.enemy_health(_base_health)
+	health.current = health.maximum
+	GameSettings.difficulty_changed.connect(_apply_difficulty)
 	health.changed.connect(_announce_hp)
 	health.depleted.connect(_die)
 	body.shape = body.shape.duplicate()
@@ -69,6 +74,16 @@ func _ready() -> void:
 	_play(&"CombatIdle")
 	if engaged:
 		_announce_hp(health.current, health.maximum)
+
+## Difficulty changed: rescale, keeping the damage already dealt; quietly before the duel.
+func _apply_difficulty() -> void:
+	if state == State.DEAD:
+		return
+	if engaged:
+		health.set_maximum(GameSettings.enemy_health(_base_health))
+	else:
+		health.maximum = GameSettings.enemy_health(_base_health)
+		health.current = health.maximum
 
 func begin_duel() -> void:
 	engaged = true
@@ -87,7 +102,7 @@ func _physics_process(delta: float) -> void:
 			if target.active and distance <= (4.5 if phase == 2 else 2.58):
 				_start_attack()
 			elif target.active:
-				travel = _steering.direction(self, agent, target.global_position, delta) * (2.55 if phase == 2 else 3.28) * (0.69 if _frost_time > 0 else 1.0)
+				travel = _steering.direction(self, agent, target.global_position, delta) * (2.55 if phase == 2 else 3.28) * (0.69 if _frost_time > 0 else GameSettings.enemy_speed())
 				_play(&"Walk" if phase == 2 or _frost_time > 0 else &"Run")
 		State.WINDUP:
 			var was := _timer
@@ -212,7 +227,7 @@ func _impact(distance: float, flat: Vector3, height: float) -> void:
 	warning.hide()
 	telegraph.hide()
 	state = State.RECOVER
-	_timer = 0.92 if _strike in [Strike.HEAVY, Strike.SLAM] else 0.66
+	_timer = (0.92 if _strike in [Strike.HEAVY, Strike.SLAM] else 0.66) * GameSettings.enemy_rest()
 
 func _transform() -> void:
 	state = State.TRANSFORM

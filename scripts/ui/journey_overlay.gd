@@ -52,7 +52,8 @@ func _make_status() -> void:
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	top.offset_left = 22
 	top.offset_right = 256
-	top.offset_top = 82
+	# Below the row of crown shards in the HUD (it ends at y 99), not over it.
+	top.offset_top = 108
 	_summary = Label.new()
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_summary.add_theme_font_size_override("font_size", 15)
@@ -87,6 +88,8 @@ func _make_status() -> void:
 func _process(_delta: float) -> void:
 	var interactive: bool = player.active and player.controls_captured and not player.cinematic and not get_tree().paused and not Journey.traveling
 	_summary.text = "%s   ◆ %d/3" % [tr(Journey.NAMES[chapter]), Journey.progress.shards.size()]
+	# The controls book lives on the HUD layer below; keep the plate off its pages.
+	_summary.get_parent().visible = not (is_instance_valid(_hud) and _hud.is_guide_open())
 	_crosshair.visible = interactive
 	# Red and a little larger over an enemy, ice blue with the staff, warm white otherwise.
 	var on_enemy := is_instance_valid(player.hovered_enemy)
@@ -123,9 +126,14 @@ func _next_line() -> void:
 
 func _pause_menu() -> void:
 	_mode = &"pause"
-	_panel(Vector2(560, 620), Vector2(0.5, 0.5))
+	var skip: bool = is_instance_valid(_hud) and _hud.has_method("can_skip") and _hud.can_skip()
+	_panel(Vector2(460, 510 if skip else 460), Vector2(0.5, 0.5))
 	_label("PAUSED", 29, true)
 	_button("RESUME", _close)
+	if skip:
+		_button("SKIP_TRAINING", func() -> void:
+			_close()
+			_hud.skip_requested.emit())
 	_button("SETTINGS", func() -> void: _switch(_settings))
 	_button("CONTROLS", func() -> void:
 		_close()
@@ -144,8 +152,9 @@ func _switch(next: Callable) -> void:
 
 func _settings() -> void:
 	_mode = &"settings"
-	_panel(Vector2(500, 420), Vector2(0.5, 0.5))
+	_panel(Vector2(500, 470), Vector2(0.5, 0.5))
 	_label("SETTINGS", 26, true)
+	MainMenu._add_difficulty(_column, _card.theme)
 	MainMenu._add_language(_column)
 	_slider("VOLUME", GameSettings.volume, 0.0, 1.0, GameSettings.set_volume)
 	_slider("SENSITIVITY", GameSettings.mouse_sensitivity, 0.25, 2.0, GameSettings.set_mouse_sensitivity)
@@ -256,17 +265,127 @@ func victory(after := Callable()) -> void:
 	if is_instance_valid(_ceremony_title):
 		_ceremony_title.queue_free()
 	_mode = &"victory"
-	_panel(Vector2(590, 422), Vector2(0.5, 0.5))
-	_column.add_child(Storybook.image(Storybook.icon(Storybook.Icon.CROWN), Vector2(64, 58)))
-	_label("VICTORY", 40, true)
-	_label("CAMPAIGN_COMPLETE", 18)
+	_panel(Vector2(660, 512), Vector2(0.5, 0.5))
+	_column.add_theme_constant_override("separation", 10)
+	_column.add_child(_glowing_crown())
+	var title := _label("VICTORY", 46, true)
+	title.add_theme_color_override("font_outline_color", Color("#3a2110"))
+	title.add_theme_constant_override("outline_size", 6)
+	_column.add_child(_divider())
+	var line := _label("CAMPAIGN_COMPLETE", 19)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.add_theme_color_override("font_color", Color("#e9dcc2"))
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation", 12)
 	var elapsed := int(Journey.progress.seconds)
-	_label(tr("RESULT_STATS") % [floori(elapsed / 60.0), elapsed % 60, Journey.progress.shards.size(), Journey.progress.artifacts.size()], 18)
-	_button("EXPLORE", _close)
-	_button("NEW_GAME", func() -> void: _confirm(false))
-	_button("MAIN_MENU", Journey.main_menu)
-	_button("EXIT_GAME", func() -> void: _confirm(true))
+	_stat_tile(stats, "%02d:%02d" % [floori(elapsed / 60.0), elapsed % 60], "STAT_TIME")
+	_stat_tile(stats, "%d / 3" % Journey.progress.shards.size(), "STAT_SHARDS")
+	_stat_tile(stats, str(Journey.progress.artifacts.size()), "STAT_ARTIFACTS")
+	_column.add_child(stats)
+	_column.add_child(_spacer(4))
+	var explore := _button("EXPLORE", _close)
+	explore.custom_minimum_size = Vector2(380, 50)
+	explore.add_theme_font_size_override("font_size", 23)
+	var more := HBoxContainer.new()
+	more.alignment = BoxContainer.ALIGNMENT_CENTER
+	more.add_theme_constant_override("separation", 6)
+	_column.add_child(more)
+	for entry: Array in [["NEW_GAME", func() -> void: _confirm(false)], ["MAIN_MENU", Journey.main_menu], ["EXIT_GAME", func() -> void: _confirm(true)]]:
+		var button := _button(entry[0], entry[1], more)
+		button.custom_minimum_size.x = 0
+		button.add_theme_font_size_override("font_size", 19)
+		button.add_theme_color_override("font_color", Color("#cfd6dc"))
 	_pause_world()
+	# Rise into place.
+	_card.modulate.a = 0.0
+	var rise := _card.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	rise.tween_property(_card, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+	rise.tween_property(_card, "offset_top", _card.offset_top, 0.55).from(_card.offset_top + 26.0)
+	rise.tween_property(_card, "offset_bottom", _card.offset_bottom, 0.55).from(_card.offset_bottom + 26.0)
+
+## The crown over a soft, breathing golden glow.
+func _glowing_crown() -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(0, 96)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(1.0, 0.82, 0.45, 0.5))
+	gradient.set_color(1, Color(1.0, 0.82, 0.45, 0.0))
+	var light := GradientTexture2D.new()
+	light.gradient = gradient
+	light.fill = GradientTexture2D.FILL_RADIAL
+	light.fill_from = Vector2(0.5, 0.5)
+	light.fill_to = Vector2(1.0, 0.5)
+	var glow := Storybook.image(light)
+	var crown := Storybook.image(Storybook.icon(Storybook.Icon.CROWN))
+	for piece: Control in [glow, crown]:
+		var half: Vector2 = Vector2(130, 62) if piece == glow else Vector2(46, 42)
+		piece.anchor_left = 0.5
+		piece.anchor_right = 0.5
+		piece.anchor_top = 0.5
+		piece.anchor_bottom = 0.5
+		piece.offset_left = -half.x
+		piece.offset_right = half.x
+		piece.offset_top = -half.y
+		piece.offset_bottom = half.y
+		holder.add_child(piece)
+	var breathe := glow.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	breathe.tween_property(glow, "modulate:a", 0.55, 1.4)
+	breathe.tween_property(glow, "modulate:a", 1.0, 1.4)
+	return holder
+
+## A thin gold rule with a diamond in the middle.
+func _divider() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	for part in 3:
+		if part == 1:
+			var gem := Label.new()
+			gem.text = "◆"
+			gem.add_theme_font_size_override("font_size", 16)
+			gem.add_theme_color_override("font_color", Color("#e9bd6c"))
+			row.add_child(gem)
+		else:
+			var rule := ColorRect.new()
+			rule.custom_minimum_size = Vector2(150, 1)
+			rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			rule.color = Color(0.92, 0.74, 0.43, 0.6)
+			row.add_child(rule)
+	return row
+
+## One result: a big gold value over a small caption, on a dark rounded tile.
+func _stat_tile(parent: Container, value: String, caption: String) -> void:
+	var tile := PanelContainer.new()
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.02, 0.05, 0.09, 0.55)
+	box.border_color = Color(0.95, 0.78, 0.5, 0.38)
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(10)
+	box.set_content_margin_all(8)
+	tile.add_theme_stylebox_override("panel", box)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 0)
+	var number := Label.new()
+	number.text = value
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Storybook.ink(number, 30, Color("#fad394"), 4)
+	var label := Label.new()
+	label.text = caption
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 15)
+	label.add_theme_color_override("font_color", Color("#aeb9c4"))
+	stack.add_child(number)
+	stack.add_child(label)
+	tile.add_child(stack)
+	parent.add_child(tile)
+
+func _spacer(height: float) -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, height)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap
 
 func ending(after: Callable = Callable()) -> void:
 	open_dialogue("Возвращение короны", PackedStringArray([
@@ -338,15 +457,14 @@ func _label(copy: String, font_size: int, gold := false) -> Label:
 	_column.add_child(label)
 	return label
 
-func _button(copy: String, action: Callable) -> Button:
-	var first := not _column.get_children().any(func(child: Node) -> bool: return child is Button)
+func _button(copy: String, action: Callable, parent: Container = null) -> Button:
+	var first := parent == null and not _column.get_children().any(func(child: Node) -> bool: return child is Button)
 	var button := Button.new()
 	button.text = copy
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.custom_minimum_size = Vector2(320, 52)
-	button.add_theme_font_size_override("font_size", 23)
+	button.custom_minimum_size.x = 215
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_column.add_child(button)
+	(parent if parent != null else _column).add_child(button)
 	button.pressed.connect(action)
 	if first:
 		button.grab_focus()

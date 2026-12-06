@@ -41,9 +41,15 @@ var frost_time := 0.0
 var hit_flash := 0.0
 var _coated := false
 var _hovered := false
+var _base_health := 0
 
 func _ready() -> void:
 	add_to_group("opponents")
+	if not training_target:
+		_base_health = health.maximum
+		health.maximum = GameSettings.enemy_health(_base_health)
+		health.current = health.maximum
+		GameSettings.difficulty_changed.connect(_apply_difficulty)
 	health.changed.connect(_show_health)
 	health.depleted.connect(_die)
 	_show_health(health.current, health.maximum)
@@ -95,14 +101,14 @@ func _physics_process(delta: float) -> void:
 				state = State.RETURN
 			elif can_see and distance < (7.3 if ranged else 1.65) and absf(to_target.y) < 1.15:
 				state = State.WINDUP
-				timer = 0.91 if heavy else WINDUP_DURATION
+				timer = (0.91 if heavy else WINDUP_DURATION) * GameSettings.enemy_windup()
 				var strike := &"FrostCast" if ranged else &"GuardStrike"
 				warrior.play_action(strike, warrior.contact_time(strike) / timer if not ranged else 1.0)
 				if ranged:
 					timer = warrior.contact_time(strike)
 					warrior.begin_charge(false)
 			else:
-				desired = _steering.direction(self, _nav, target.global_position, delta) * (1.25 if frost_time > 0.0 else (2.45 if heavy else 3.25))
+				desired = _steering.direction(self, _nav, target.global_position, delta) * (1.25 if frost_time > 0.0 else (2.45 if heavy else 3.25) * GameSettings.enemy_speed())
 		State.WINDUP:
 			var previous := timer
 			timer -= delta
@@ -118,7 +124,7 @@ func _physics_process(delta: float) -> void:
 				elif can_see and distance < 1.9 and absf(to_target.y) < 1.15:
 					target.receive_hit(27 if heavy else 18, 0.0, &"melee", self)
 				state = State.RECOVER
-				timer = 1.05 if heavy else 0.75
+				timer = (1.05 if heavy else 0.75) * GameSettings.enemy_rest()
 		State.RECOVER:
 			timer -= delta
 			if timer <= 0.0:
@@ -146,6 +152,11 @@ func _physics_process(delta: float) -> void:
 	var speed := Vector2(get_real_velocity().x, get_real_velocity().z).length()
 	warrior.update_locomotion(delta, speed, is_on_floor(), state == State.CHASE and frost_time == 0.0)
 	strike_warning.visible = state == State.WINDUP
+
+## Difficulty changed mid-fight: rescale, keeping the damage already dealt.
+func _apply_difficulty() -> void:
+	if state != State.DEAD:
+		health.set_maximum(GameSettings.enemy_health(_base_health))
 
 func receive_hit(amount: int, slow: float, kind: StringName = &"", attacker: Node3D = null, impact := Vector3.INF) -> bool:
 	if training_target and required_hit != kind:

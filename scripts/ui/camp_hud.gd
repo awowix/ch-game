@@ -5,11 +5,13 @@ const Dock := preload("res://scripts/ui/ability_dock.gd")
 
 signal respawn_requested
 signal guide_toggled(open: bool)
+signal skip_requested
 
 @onready var screen: Control = $Screen
 var health_bar: ProgressBar
 var health_readout: Label
 var objective: Label
+const OBJECTIVE_WIDTH := 440.0
 var guide: Control
 var guide_button: Button
 var close_guide_button: Button
@@ -24,6 +26,7 @@ var _shards := HBoxContainer.new()
 var _shard_count := -1
 var _dock: Control
 var _area_title: Label
+var _skip: Button
 
 func _ready() -> void:
 	screen.theme = Storybook.skin()
@@ -31,6 +34,7 @@ func _ready() -> void:
 	_make_objective()
 	_make_book()
 	_make_result()
+	_make_skip()
 	_dock = Dock.new()
 	_place(screen, _dock, Vector2(0.5, 1.0), Rect2(Vector2(-Dock.SIZE.x * 0.5, -Dock.SIZE.y - 14), Dock.SIZE))
 	_area_title = Label.new()
@@ -96,15 +100,10 @@ func _bar(tone: Color) -> StyleBoxFlat:
 
 func _make_objective() -> void:
 	var card := PanelContainer.new()
-	# Dark card like the location plate: light ink on the paper scroll was unreadable. It grows
-	# downward when a long objective wraps. A copy, so the shared panel style keeps its margins.
-	_place(screen, card, Vector2(0.5, 0), Rect2(-230, 12, 460, 50))
-	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	var style := Storybook.panel(false).duplicate() as StyleBoxTexture
-	style.set_content_margin(SIDE_LEFT, 30)
-	style.set_content_margin(SIDE_RIGHT, 30)
-	style.set_content_margin(SIDE_TOP, 11)
-	style.set_content_margin(SIDE_BOTTOM, 12)
+	_place(screen, card, Vector2(0.5, 0), Rect2(-OBJECTIVE_WIDTH * 0.5, 10, OBJECTIVE_WIDTH, 58))
+	var style := Storybook.panel()
+	style.set_content_margin(SIDE_TOP, 9)
+	style.set_content_margin(SIDE_BOTTOM, 9)
 	card.add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -122,7 +121,6 @@ func _make_objective() -> void:
 	objective = Label.new()
 	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Storybook.ink(objective, 19, Color("#f5ebd4"), 4)
 	column.add_child(objective)
 	clear_lesson()
 	guide_button = Button.new()
@@ -139,13 +137,49 @@ func _make_objective() -> void:
 	Storybook.ink(guide_key, 16)
 	_place(screen, guide_key, Vector2(1, 0), Rect2(-77, 58, 62, 23))
 
+## "Skip training" at the top right, beside the controls scroll, like the intro's Skip.
+## In play the pointer is captured, so K skips; the same choice sits in the pause menu (Esc).
+func _make_skip() -> void:
+	_skip = Button.new()
+	_skip.name = "SkipTraining"
+	_skip.text = tr("SKIP_TRAINING") + "  ·  K"
+	_skip.icon = load("res://assets/intro/ui_icon_skip.png")
+	_skip.expand_icon = true
+	_skip.flat = true
+	_skip.focus_mode = Control.FOCUS_NONE
+	_skip.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_skip.add_theme_constant_override("icon_max_width", 30)
+	_skip.add_theme_font_size_override("font_size", 19)
+	_skip.add_theme_color_override("font_color", Color("#f5ebd4"))
+	_skip.add_theme_color_override("font_hover_color", Color("#f2d79a"))
+	_skip.add_theme_color_override("font_outline_color", Color("#18202d"))
+	_skip.add_theme_constant_override("outline_size", 5)
+	_skip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_skip.pressed.connect(func() -> void: skip_requested.emit())
+	_place(screen, _skip, Vector2(1, 0), Rect2(-400, 18, 310, 42))
+	_skip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_skip.hide()
+
+func set_skip_visible(on: bool) -> void:
+	_skip.visible = on
+
+func can_skip() -> bool:
+	return _skip.visible
+
 func set_health(current: int, maximum: int) -> void:
 	health_bar.max_value = maximum
 	health_bar.value = current
 	health_readout.text = "%d / %d HP" % [current, maximum]
 
+## Long goals ("Defeat the Nutcracker's troops · 4 left" in Russian) shrink to stay on one line.
 func set_objective(message: String) -> void:
 	objective.text = message
+	var font := objective.get_theme_font(&"font")
+	var room := OBJECTIVE_WIDTH - 60.0
+	var font_size := 21
+	while font_size > 15 and font.get_string_size(tr(message), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
+		font_size -= 1
+	objective.add_theme_font_size_override("font_size", font_size)
 
 func set_lesson(key: String, ordinal: int, total: int) -> void:
 	_lesson_key.text = key
@@ -331,6 +365,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			close_guide()
 		else:
 			open_guide()
+	elif _skip.visible and not guide.visible and not result.visible and event.is_action_pressed(&"skip_training"):
+		get_viewport().set_input_as_handled()
+		skip_requested.emit()
 	elif result.visible and event.is_action_pressed(&"restart"):
 		get_viewport().set_input_as_handled()
 		respawn_requested.emit()

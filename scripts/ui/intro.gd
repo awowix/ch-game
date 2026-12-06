@@ -1,7 +1,13 @@
 extends Control
-## Visual-novel intro played before a new game: the fall of the Rat King.
-## Builds its own nodes in code; the story is the sequence in _run().
-## Click, Space or Enter advances. Esc or the Skip button jumps straight into the game.
+## Visual-novel story scenes. story = &"intro": the fall of the Rat King, played before a new game,
+## then starts the game. story = &"outro": the short ending after the coronation, played over the
+## castle; emits finished and frees itself.
+## Builds its own nodes in code; the stories are the sequences in _run() and _run_outro().
+## Click, Space or Enter advances. Esc or the Skip button ends the scene.
+
+signal finished
+
+@export var story := &"intro"
 
 const Storybook := preload("res://scripts/ui/storybook.gd")
 const IntroSnow := preload("res://scripts/ui/intro_snow.gd")
@@ -10,7 +16,9 @@ const VIGNETTE_SHADER: Shader = preload("res://assets/intro/intro_vignette.gdsha
 const NAME_FONT: FontFile = preload("res://assets/ui/main_menu/Alegreya.ttf")
 const DIR := "res://assets/intro/"
 const SFX_DIR := "res://assets/audio/sfx/"
-const LOGO := "res://assets/ui/rat_king_logo.svg"
+## The same logo as the main menu.
+const LOGO := "res://assets/ui/main_menu/logo.png"
+const LOGO_SIZE := Vector2(540.0, 422.0)
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const TYPE_SPEED := 42.0
 const PORTRAIT_ASPECT := 683.0 / 1024.0
@@ -105,7 +113,10 @@ func _ready() -> void:
 
 	resized.connect(_layout)
 	_layout()
-	_run()
+	if story == &"outro":
+		_run_outro()
+	else:
+		_run()
 
 # --- The story -------------------------------------------------------------
 
@@ -221,6 +232,65 @@ func _run() -> void:
 		return
 	_show_box(false)
 	if not await _logo():
+		return
+	_finish()
+
+func _run_outro() -> void:
+	# Fade in over the coronation; the castle keeps rendering underneath until we cover it.
+	modulate.a = 0.0
+	_veil.color.a = 0.0
+	_set_snow(0.3, 0.5, 0.0, 0.0)
+	Soundtrack._play_track(&"menu")
+	# Without the generated pictures, the ending falls back to pictures from the intro.
+	var fallen := _has("cg_10_nutcracker_fallen.jpg")
+	await _bg("cg_10_nutcracker_fallen.jpg" if fallen else "bg_01_throne_hall.jpg", "", 0.0, {"from": 1.0, "to": 1.08, "pan": Vector2(0, 12), "time": 14.0}, Color.WHITE if fallen else Color(0.62, 0.7, 0.95))
+	_tween(self, "modulate:a", 1.0, 1.2)
+	if not await _wait(1.1):
+		return
+	# 1. The Nutcracker has fallen.
+	_show_box(true)
+	if not await _say("OUTRO_1"):
+		return
+	# 2. The crown becomes whole again.
+	_show_box(false)
+	if not await _crown_join():
+		return
+	_show_box(true)
+	if not await _say("OUTRO_2"):
+		return
+	_clear_stage()
+	# 3. The army is one again.
+	_set_snow(0.45, 0.6, 0.05, 1.5)
+	if _has("cg_11_army_united.jpg"):
+		if not await _bg("cg_11_army_united.jpg", "tr_frost_mask.png", 1.4, {"from": 1.04, "to": 1.12, "pan": Vector2(-40, 0), "time": 14.0}):
+			return
+	else:
+		if not await _bg("bg_03_exile_camp.jpg", "tr_frost_mask.png", 1.4, {"from": 1.02, "to": 1.08, "time": 14.0}):
+			return
+		_leaders()
+	if not await _say("OUTRO_3"):
+		return
+	_clear_stage()
+	# 4. The new king.
+	if _has("cg_12_new_king.jpg"):
+		if not await _bg("cg_12_new_king.jpg", "tr_frost_mask.png", 1.4, {"from": 1.0, "to": 1.1, "time": 14.0}):
+			return
+	else:
+		if not await _bg("bg_01_throne_hall.jpg", "tr_frost_mask.png", 1.4, {"from": 1.04, "to": 1.1, "time": 14.0}, Color(0.75, 0.8, 1.0)):
+			return
+		_portrait_in(_left, "spr_hero_crowned.png" if _has("spr_hero_crowned.png") else "spr_hero_determined.png")
+	if not await _say("OUTRO_4", Plate.RATS, "INTRO_NAME_HERO"):
+		return
+	_portrait_out(_left)
+	# 5. Christmas again. The last line follows the vow made in the intro.
+	_set_snow(0.6, 0.45, 0.0, 2.0)
+	var peace := "cg_13_christmas_peace.jpg" if _has("cg_13_christmas_peace.jpg") else "bg_01_throne_hall.jpg"
+	if not await _bg(peace, "tr_blizzard_mask.png", 1.6, {"from": 1.0, "to": 1.08, "pan": Vector2(30, 0), "time": 16.0}):
+		return
+	if not await _say("OUTRO_5_HOME" if _vow() == 1 else "OUTRO_5_THRONE"):
+		return
+	_show_box(false)
+	if not await _logo(true):
 		return
 	_finish()
 
@@ -340,6 +410,42 @@ func _crown_split() -> bool:
 		burst.tween_property(pieces[index], "rotation", turn[index], 1.3)
 	return await _wait(1.6)
 
+## The reverse of _crown_split: three shards fly together and the crown shines whole.
+func _crown_join() -> bool:
+	var view := size
+	var side := minf(view.y * 0.62, 460.0)
+	var origin := (view - Vector2(side, side)) * 0.5 - Vector2(0.0, 30.0)
+	var shade := ColorRect.new()
+	shade.color = Color(0.01, 0.02, 0.05, 0.0)
+	_fill(shade, _stage)
+	var spread := [Vector2(-side * 0.62, -side * 0.06), Vector2(0.0, -side * 0.3), Vector2(side * 0.62, -side * 0.06)]
+	var turn := [-0.38, 0.0, 0.38]
+	var pieces: Array[TextureRect] = []
+	var appear := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	appear.tween_property(shade, "color:a", 0.72, 0.8)
+	for index in 3:
+		var piece := _stage_image("crown_piece_%d.png" % (index + 1), origin + spread[index], side)
+		piece.rotation = turn[index]
+		piece.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		appear.tween_property(piece, "modulate:a", 1.0, 0.7)
+		pieces.append(piece)
+	if not await _wait(1.2):
+		return false
+	var gather := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+	for piece in pieces:
+		gather.tween_property(piece, "position", origin, 1.1)
+		gather.tween_property(piece, "rotation", 0.0, 1.1)
+	if not await _wait(1.1):
+		return false
+	var crown := _stage_image("crown.png", origin, side)
+	crown.modulate = Color(1.7, 1.8, 2.1)
+	for piece in pieces:
+		piece.hide()
+	_play("magic_cast1.mp3")
+	_flash_now(0.75, 0.7)
+	_tween(crown, "modulate", Color.WHITE, 1.2)
+	return await _wait(1.8)
+
 func _leaders() -> void:
 	var view := size
 	var height := view.y * 0.5
@@ -416,17 +522,29 @@ func _choose(keys: Array[String]) -> int:
 	_choices.hide()
 	return _choice
 
-func _logo() -> bool:
+func _logo(ending := false) -> bool:
 	var view := size
 	var shade := ColorRect.new()
 	shade.color = Color(0.0, 0.0, 0.0, 0.0)
 	_fill(shade, _stage)
+	if ending:
+		var the_end := Label.new()
+		the_end.text = tr("OUTRO_END")
+		Storybook.ink(the_end, 34, GOLD, 6)
+		the_end.add_theme_font_override("font", NAME_FONT)
+		the_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		the_end.size = Vector2(view.x, 50.0)
+		# Just under the logo, which is taller than wide.
+		the_end.position = Vector2(0.0, (view.y + LOGO_SIZE.y) * 0.5 - 6.0)
+		the_end.modulate.a = 0.0
+		_stage.add_child(the_end)
+		create_tween().tween_property(the_end, "modulate:a", 1.0, 1.0).set_delay(1.0)
 	var logo := TextureRect.new()
 	logo.texture = load(LOGO)
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	logo.size = Vector2(560.0, 320.0)
+	logo.size = LOGO_SIZE
 	logo.position = (view - logo.size) * 0.5
 	logo.pivot_offset = logo.size * 0.5
 	logo.scale = Vector2.ONE * 0.9
@@ -436,19 +554,39 @@ func _logo() -> bool:
 	tween.tween_property(shade, "color:a", 0.55, 1.0)
 	tween.tween_property(logo, "modulate:a", 1.0, 1.2)
 	tween.tween_property(logo, "scale", Vector2.ONE, 2.4)
-	return await _wait(2.8)
+	return await _wait(3.6 if ending else 2.8)
 
-## Leaves the intro and starts the game. Safe to call more than once.
+## Ends the scene: the intro starts the game, the outro fades away. Safe to call more than once.
 func _finish() -> void:
 	if _done:
 		return
 	_done = true
 	_skip.disabled = true
 	var tween := create_tween()
+	if story == &"outro":
+		tween.tween_property(self, "modulate:a", 0.0, 0.9)
+		await tween.finished
+		finished.emit()
+		queue_free()
+		return
 	tween.tween_property(_veil, "color:a", 1.0, 0.6)
 	await tween.finished
 	if Journey.new_game() != OK:
 		get_tree().change_scene_to_file(MENU_SCENE)
+		return
+	# Remember the heir's vow so the ending can answer it, even after a reload.
+	if Journey.has_meta(&"intro_vow") and "vow" in Journey.progress:
+		Journey.progress.vow = int(Journey.get_meta(&"intro_vow"))
+		Journey.progress.save()
+
+## The vow chosen in the intro: 0 = father's throne, 1 = a home for the rats.
+func _vow() -> int:
+	if "vow" in Journey.progress and int(Journey.progress.vow) >= 0:
+		return int(Journey.progress.vow)
+	return int(Journey.get_meta(&"intro_vow", 0))
+
+func _has(file: String) -> bool:
+	return ResourceLoader.exists(DIR + file)
 
 # --- Effects ---------------------------------------------------------------
 

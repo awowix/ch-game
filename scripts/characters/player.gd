@@ -277,7 +277,7 @@ func receive_hit(amount: int, slow: float = 0.0, kind: StringName = &"", attacke
 	if not active or dodge_time > 0.0:
 		return false
 	movement_slow = maxf(movement_slow, slow)
-	var guarded := amount
+	var guarded := GameSettings.damage_taken(amount)
 	if Journey.progress.artifacts.has("IRON_TOKEN"):
 		guarded = maxi(1, roundi(guarded * 0.88))
 	for escort in get_tree().get_nodes_in_group("allies"):

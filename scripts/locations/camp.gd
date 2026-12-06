@@ -65,6 +65,7 @@ func _ready() -> void:
 	player.landed_hit.connect(_on_landed_hit)
 	hud.respawn_requested.connect(_on_respawn_requested)
 	hud.guide_toggled.connect(_on_guide_toggled)
+	hud.skip_requested.connect(_skip_training)
 	player.set_crown_rank(progress.shards.size())
 	if progress.step == Progress.Step.COMPLETE:
 		player.global_position = checkpoint.global_position
@@ -76,16 +77,38 @@ func _ready() -> void:
 			_open_gate()
 	else:
 		_show_lesson()
+	hud.set_skip_visible(goal != Goal.COMPLETE)
 	Journey.restore_player(player)
 
 func _finish_training() -> void:
 	goal = Goal.COMPLETE
+	hud.set_skip_visible(false)
 	if progress.story[0] < 3 and progress.set_stage(0, 3, player.health.maximum):
 		player.health.restore()
 	hud.clear_lesson()
 	hud.set_objective("UI_OPEN_MAP")
 	marker.hide()
 	overlay.set_destination(Vector3.ZERO, false)
+
+## Skips the lessons and the guard fight: the gate opens and the world map leads on.
+func _skip_training() -> void:
+	if dead or goal == Goal.COMPLETE or get_tree().paused:
+		return
+	while progress.step != Progress.Step.COMPLETE:
+		progress.advance()
+	distance_in_lesson = 0.0
+	for leftover: Node in [dummy, practice_entry, gate]:
+		if is_instance_valid(leftover):
+			leftover.queue_free()
+	dummy = null
+	practice_entry = null
+	for guard in guards:
+		if is_instance_valid(guard):
+			guard.queue_free()
+	guards.clear()
+	guards_left = 0
+	checkpoint.show()
+	_finish_training()
 
 func _on_performed(action: StringName) -> void:
 	if goal != Goal.TUTORIAL or not PRACTICE.has(progress.step) or PRACTICE[progress.step][0] != action:

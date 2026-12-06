@@ -497,7 +497,23 @@ func _claim_throne() -> void:
 	_refresh_goal()
 	await get_tree().create_timer(2.7).timeout
 	halo.queue_free()
+	await _play_outro()
 	overlay.victory(_stand_up)
+
+## The short visual-novel ending, played over the paused castle after the first coronation.
+func _play_outro() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var outro := (load("res://scenes/ui/intro.tscn") as PackedScene).instantiate()
+	outro.set(&"story", &"outro")
+	layer.add_child(outro)
+	get_tree().paused = true
+	await outro.finished
+	get_tree().paused = false
+	layer.queue_free()
+	Soundtrack._play_track(&"castle")
 
 func _ceremony_step(weight: float, start: Vector3, end: Vector3) -> void:
 	var point := start.lerp(end, weight)

@@ -34,6 +34,7 @@ func _run() -> void:
 	await _menu()
 	await _intro()
 	await _camp()
+	await _skip_training()
 	await _village()
 	await _locations()
 	_finish()
@@ -44,6 +45,23 @@ func _menu() -> void:
 	await _open("res://scenes/ui/main_menu.tscn", 1.5)
 	_check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "menu: the pointer is visible")
 	await _shot("menu")
+	# Settings: the difficulty picker, Normal unless the player chose otherwise.
+	var fresh: Node = load("res://scripts/settings/game_settings.gd").new()
+	_check(fresh.difficulty == GameSettings.Difficulty.NORMAL, "difficulty: Normal by default")
+	fresh.free()
+	var menu := get_tree().current_scene
+	menu.get_node("%OpenSettings").pressed.emit()
+	await _wait(0.6)
+	var picker := menu.find_child("Difficulty", true, false) as OptionButton
+	_check(picker != null and picker.is_visible_in_tree() and picker.selected == GameSettings.difficulty, "difficulty: picker in the settings shows the current level")
+	await _shot("menu_settings")
+	if picker != null:
+		picker.select(2)
+		picker.item_selected.emit(2)
+	_check(GameSettings.difficulty == GameSettings.Difficulty.HARD, "difficulty: choosing Hard in the menu applies it")
+	GameSettings.set_difficulty(GameSettings.Difficulty.NORMAL)
+	menu.get_node("%Back").pressed.emit()
+	await _wait(0.4)
 
 func _intro() -> void:
 	await _open("res://scenes/ui/intro.tscn", 3.5)
@@ -166,6 +184,78 @@ func _camp() -> void:
 		var after: int = guard.get_node("Health").current if is_instance_valid(guard) else 0
 		_check(after < before, "combat: punches damage a guard (%d -> %d)" % [before, after])
 
+func _skip_training() -> void:
+	# A fresh game, skipped from the pause menu with a real click on its button.
+	_check(Journey.new_game() == OK, "skip: new game")
+	await _wait(2.0)
+	var camp := get_tree().current_scene
+	await _settle(_hero())
+	_check(camp.hud.can_skip(), "skip: offered during training")
+	await _shot("camp_skip_hint")
+	await _tap(KEY_ESC)
+	await _wait(0.4)
+	var entry := _find_button(camp, "SKIP_TRAINING")
+	_check(entry != null and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "skip: the pause menu has it, with the pointer free")
+	await _shot("camp_skip_pause")
+	if entry != null:
+		_click_at(entry.get_global_rect().get_center())
+	await _wait(0.6)
+	_check_skipped(camp, "pause menu")
+	await _shot("camp_skipped")
+	# Another fresh game, skipped in play with the K key.
+	_check(Journey.new_game() == OK, "skip: second new game")
+	await _wait(2.0)
+	camp = get_tree().current_scene
+	await _settle(_hero())
+	await _tap(KEY_K)
+	await _wait(0.6)
+	_check_skipped(camp, "K key")
+	await _difficulty(camp)
+
+## Difficulty must change the fight itself: a real guard strikes the hero on each level.
+func _difficulty(camp: Node) -> void:
+	var hero := _hero()
+	var guard: CharacterBody3D = load("res://scenes/characters/guard.tscn").instantiate()
+	guard.get_node("Health").maximum = 72
+	guard.target = hero
+	guard.position = camp.to_local(hero.global_position + hero.global_basis.z * -1.2)
+	camp.add_child(guard)
+	await _wait(0.3)
+	var expected_hp := {0: 50, 1: 72, 2: 101}
+	var expected_hit := {0: 11, 1: 18, 2: 27}
+	for level in [0, 1, 2]:
+		GameSettings.set_difficulty(level)
+		var health: Node = guard.get_node("Health")
+		_check(health.maximum == expected_hp[level], "difficulty %s: guard health %d (expected %d)" % [GameSettings.DIFFICULTY_NAMES[level], health.maximum, expected_hp[level]])
+		hero.health.restore()
+		guard.global_position = hero.global_position + hero.global_basis.z * -1.2
+		var before: int = hero.health.current
+		var taken := 0
+		for frame in 240:
+			await get_tree().physics_frame
+			if hero.health.current < before:
+				taken = before - hero.health.current
+				break
+		_check(taken == expected_hit[level], "difficulty %s: a guard strike takes %d HP (expected %d)" % [GameSettings.DIFFICULTY_NAMES[level], taken, expected_hit[level]])
+		if level == 2:
+			await _shot("difficulty_hard_hit")
+		await _wait(1.2)
+	GameSettings.set_difficulty(GameSettings.Difficulty.NORMAL)
+	guard.queue_free()
+	hero.health.restore()
+
+func _check_skipped(camp: Node, how: String) -> void:
+	var progress := Journey.progress
+	_check(progress.step == Progress.Step.COMPLETE and progress.story[0] == 3 and not get_tree().paused, "skip (%s): training counts as done (step %d, story %d)" % [how, progress.step, progress.story[0]])
+	_check(not camp.hud.can_skip(), "skip (%s): the hint hides afterwards" % how)
+	_check(camp.guards.is_empty() and not is_instance_valid(camp.gate), "skip (%s): no guards, the gate is gone" % how)
+
+func _find_button(root: Node, text: String) -> Button:
+	for node in root.find_children("*", "Button", true, false):
+		if (node.text == text or node.text == tr(text)) and node.is_visible_in_tree():
+			return node
+	return null
+
 func _village() -> void:
 	# Two shards: sword, staff and frost wave, and two followers.
 	var progress := Journey.progress
@@ -209,6 +299,14 @@ func _village() -> void:
 		await _wait(0.4)
 		_check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and get_tree().paused, "%s: opens, pauses and frees the pointer" % window[1])
 		await _shot("village_" + window[1])
+		if window[1] == "pause":
+			var settings := _find_button(get_tree().current_scene, "SETTINGS")
+			if settings != null:
+				settings.pressed.emit()
+			await _wait(0.3)
+			var picker := get_tree().current_scene.find_child("Difficulty", true, false) as OptionButton
+			_check(picker != null and picker.is_visible_in_tree() and picker.selected == GameSettings.difficulty, "difficulty: the pause settings have the picker too")
+			await _shot("village_pause_settings")
 		await _tap(4194332 if window[1] == "guide" else KEY_ESC)
 		await _wait(0.4)
 		hero._window_focused = true
@@ -257,6 +355,46 @@ func _locations() -> void:
 			continue
 		await _settle(hero)
 		await _shot(path.get_file().get_basename())
+	await _outro(get_tree().current_scene)
+
+## The ending after the first coronation, played over the paused castle as _claim_throne does.
+func _outro(castle: Node) -> void:
+	var hero := _hero()
+	hero.set_controls_captured(false)
+	Journey.progress.vow = 1
+	var state := {"done": false}
+	var play := func() -> void:
+		await castle._play_outro()
+		state.done = true
+	play.call()
+	await _wait(2.5)
+	_check(get_tree().paused, "outro: the castle pauses under the ending")
+	await _shot("outro_start")
+	for step in 16:
+		if state.done:
+			break
+		await _tap(KEY_ENTER)
+		await _wait(0.3)
+		await _tap(KEY_ENTER)
+		await _wait(2.4)
+		await _shot("outro_step%d" % (step + 1))
+	for second in 12:
+		if state.done:
+			break
+		await _wait(1.0)
+	_check(state.done and not get_tree().paused, "outro: plays to the end and hands the castle back")
+	# Then the victory card, as after the coronation; shown in English and in Russian.
+	var locale := TranslationServer.get_locale()
+	for language in ["en", "ru"]:
+		TranslationServer.set_locale(language)
+		castle.overlay.victory()
+		await _wait(1.0)
+		_check(get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "victory (%s): the card pauses and frees the pointer" % language)
+		await _shot("victory_" + language)
+		await _tap(KEY_ESC)
+		await _wait(0.4)
+		_check(not get_tree().paused, "victory (%s): Continue exploring returns to play" % language)
+	TranslationServer.set_locale(locale)
 
 # --- Helpers -----------------------------------------------------------------
 
@@ -370,6 +508,19 @@ func _click() -> void:
 		event.pressed = pressed
 		event.position = center
 		event.global_position = center
+		Input.parse_input_event(event)
+
+func _click_at(point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	Input.parse_input_event(motion)
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = point
+		event.global_position = point
 		Input.parse_input_event(event)
 
 func _move_mouse(relative: Vector2) -> void:
